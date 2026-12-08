@@ -1,0 +1,50 @@
+// Pure helpers: how a diary entry maps to and from a Home Assistant to-do item.
+
+export const MEALS = [
+  { key: "morgen", name: "Morgenmad", color: "#e9a42b" },
+  { key: "frokost", name: "Frokost", color: "#3a8a50" },
+  { key: "aften", name: "Aftensmad", color: "#d9402a" },
+  { key: "snack", name: "Snack", color: "#b5773a" },
+  { key: "drikke", name: "Drikke", color: "#2f80c9" },
+];
+const OTHER = { key: "andet", name: "Andet", color: "#8a8580" };
+
+export const mealOf = (key) => MEALS.find((m) => m.key === key) || OTHER;
+
+const pad = (n) => String(n).padStart(2, "0");
+export const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export const parseYmd = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+export const shiftDay = (s, n) => { const d = parseYmd(s); d.setDate(d.getDate() + n); return ymd(d); };
+
+// HA item → entry. `due` is "YYYY-MM-DD" or "YYYY-MM-DDTHH:MM:SS+01:00".
+export function parseItem(item) {
+  const due = item.due || "";
+  const date = /^\d{4}-\d{2}-\d{2}/.test(due) ? due.slice(0, 10) : null;
+  const time = due.length > 10 ? due.slice(11, 16) : "";
+  const lines = (item.description || "").split("\n");
+  const first = lines[0].trim().toLowerCase();
+  const m = MEALS.find((x) => x.name.toLowerCase() === first);
+  const note = (m ? lines.slice(1) : lines).join("\n").trim();
+  return { uid: item.uid, text: item.summary || "", date, time, meal: m ? m.key : "andet", note };
+}
+
+// Entry → service data for todo.add_item (summary in `item`).
+export function toServiceData(e) {
+  const m = mealOf(e.meal);
+  const data = {
+    item: e.text,
+    description: m.key === "andet" ? (e.note || "") : m.name + (e.note ? "\n" + e.note : ""),
+  };
+  if (e.time) data.due_datetime = `${e.date} ${e.time}:00`;
+  else data.due_date = e.date;
+  return data;
+}
+
+export const sortEntries = (list) => [...list].sort((a, b) => {
+  const x = a.time || "99", y = b.time || "99";
+  if (x !== y) return x < y ? -1 : 1;
+  return MEALS.indexOf(mealOf(a.meal)) - MEALS.indexOf(mealOf(b.meal));
+});
+
+export const dayText = (title, list) =>
+  [title, ...list.map((e) => `${e.time || "–"} ${mealOf(e.meal).name}: ${e.text}${e.note ? ` (${e.note})` : ""}`)].join("\n");

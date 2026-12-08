@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#d9402a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Maddagbog">
+  <title>Maddagbog</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Setup screen: shown until we have a working connection -->
+  <section id="setup" class="screen" hidden>
+    <div class="card">
+      <h1>🍽️ Maddagbog</h1>
+      <p class="muted">Gemmer din maddagbog i Home Assistant, så du har den på alle dine enheder.</p>
+      <form id="setup-form">
+        <label for="hass-url">Home Assistant-adresse</label>
+        <input id="hass-url" type="url" placeholder="https://xxxxxxxx.ui.nabu.casa" required autocomplete="url">
+        <button type="submit" class="primary">Log ind med Home Assistant</button>
+        <details>
+          <summary>Brug et long-lived access token i stedet</summary>
+          <p class="muted small">I Home Assistant: din profil → Sikkerhed → Long-lived access tokens → Opret token.</p>
+          <input id="hass-token" type="password" placeholder="Indsæt token" autocomplete="off">
+          <button type="button" id="token-login">Forbind med token</button>
+        </details>
+      </form>
+      <p id="setup-error" class="error" hidden></p>
+    </div>
+  </section>
+
+  <!-- Main screen -->
+  <section id="main" class="screen" hidden>
+    <header class="topbar">
+      <h1>Maddagbog</h1>
+      <span id="status" class="status" title="Forbindelse"></span>
+      <button id="menu-btn" class="icon-btn" aria-label="Menu">⋯</button>
+    </header>
+
+    <nav class="daynav" aria-label="Vælg dag">
+      <button id="prev" class="icon-btn" aria-label="Forrige dag">‹</button>
+      <h2 id="dayname">I dag</h2>
+      <button id="today" class="link-btn">I dag</button>
+      <button id="next" class="icon-btn" aria-label="Næste dag">›</button>
+    </nav>
+    <div id="week" class="week"></div>
+
+    <form id="entry-form" class="entry" autocomplete="off">
+      <div id="meals" class="chips" role="group" aria-label="Måltid"></div>
+      <div class="fields">
+        <div class="f-time">
+          <label for="time">Tidspunkt</label>
+          <input id="time" type="time">
+        </div>
+        <div class="f-what">
+          <label for="what">Hvad spiste eller drak du?</label>
+          <textarea id="what" rows="2" placeholder="F.eks. havregryn med blåbær og kaffe"></textarea>
+        </div>
+      </div>
+      <label for="note">Note (valgfri)</label>
+      <input id="note" type="text" placeholder="Sult, mæthed, humør, hvor du spiste…">
+      <div class="row">
+        <button type="button" id="cancel-edit" hidden>Annuller</button>
+        <button type="submit" id="save" class="primary">Gem</button>
+      </div>
+    </form>
+
+    <div class="section-head">
+      <h2 id="count">Dagens måltider</h2>
+      <button id="copy-day" class="link-btn" hidden>Kopiér dagen</button>
+    </div>
+    <ol id="entries" class="timeline"></ol>
+    <p id="empty" class="empty" hidden>Intet noteret for denne dag endnu.</p>
+  </section>
+
+  <!-- Menu -->
+  <dialog id="menu">
+    <h2>Indstillinger</h2>
+    <label for="list-select">Liste i Home Assistant</label>
+    <select id="list-select"></select>
+    <p class="muted small" id="connected-to"></p>
+    <div class="row">
+      <button id="logout" class="danger">Log ud</button>
+      <button id="menu-close" class="primary">Færdig</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" hidden><span id="toast-msg"></span><button id="toast-undo" class="link-btn" hidden>Fortryd</button></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
