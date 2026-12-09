@@ -477,7 +477,7 @@ function renderPatterns() {
 
 // ---------- Garmin ----------
 let garminToken = 0;
-async function renderGarmin() {
+async function renderGarmin(force = false) {
   const box = $("garmin");
   if (!garminReady || !conn) { box.hidden = true; return; }
   const today = ymd(new Date());
@@ -489,7 +489,7 @@ async function renderGarmin() {
   const est = kc.some((k) => k.est);
   box.hidden = false;
   $("g-eaten").textContent = kc.length ? `${est ? "ca. " : ""}${eaten.toLocaleString("da-DK")}` : "–";
-  const [g, acts] = await Promise.all([daySummary(conn, day, today), activitiesFor(conn, day)]);
+  const [g, acts] = await Promise.all([daySummary(conn, day, today, { force }), activitiesFor(conn, day, { force })]);
   if (token !== garminToken) return; // a newer render took over
   renderActivities(acts);
   const set = (id, v) => { $(id).textContent = v; };
@@ -506,12 +506,18 @@ async function renderGarmin() {
     set("g-balance", `${bal > 0 ? "+" : bal < 0 ? "−" : ""}${Math.abs(bal).toLocaleString("da-DK")}`);
     $("g-balance").dataset.sign = bal > 0 ? "plus" : "minus";
   } else { set("g-balance", "–"); delete $("g-balance").dataset.sign; }
+  if (g.lastSync) {
+    const d = new Date(g.lastSync);
+    const hm = d.toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
+    const sameDay = ymd(d) === today;
+    set("g-sync", `Uret synkroniseret ${sameDay ? "" : d.toLocaleDateString("da-DK", { day: "numeric", month: "short" }) + " "}kl. ${hm}`);
+  } else set("g-sync", "");
   set("g-sleep", fmtSleep(g.sleepMin));
   set("g-stress", g.stress != null ? `${g.stress}${g.stressMax != null ? ` (maks ${g.stressMax})` : ""}` : "–");
   set("g-bb", g.bbLow != null && g.bbHigh != null ? `${g.bbLow}–${g.bbHigh}` : "–");
   set("g-rhr", g.rhr != null ? `${g.rhr} bpm` : "–");
   set("g-steps", g.steps != null ? g.steps.toLocaleString("da-DK") : "–");
-  set("g-note", `Fra Garmin Connect. Forbrændt er hele dagens forbrug inkl. hvilestofskifte og aktiviteter${isToday ? " – tallet stiger hen over dagen" : ""}.`);
+  set("g-note", `Fra Garmin Connect. Forbrændt er hele dagens forbrug inkl. hvilestofskifte og aktiviteter.${isToday ? " Tallene er kun så nye som urets seneste synkronisering – åbn Garmin Connect-appen for at synkronisere nu." : ""}`);
 }
 
 function renderActivities(acts) {
@@ -587,6 +593,12 @@ async function renderGarminPatterns() {
   text.textContent = `Gennemsnit over ${A.length} dage med og ${B.length} dage uden mavesymptomer. Få dage giver usikre tal.`;
 }
 $("fx-patterns").addEventListener("toggle", renderGarminPatterns);
+
+$("g-refresh").addEventListener("click", async () => {
+  const b = $("g-refresh");
+  b.disabled = true; b.textContent = "Henter…";
+  try { await renderGarmin(true); } finally { b.disabled = false; b.textContent = "Opdater"; }
+});
 
 $("hydration-sync").addEventListener("change", (e) => { hydrationSync = e.target.checked; saveSettings(); });
 

@@ -2,10 +2,11 @@
 // Reads a day summary for any date with the service garmin_connect.get_day_summary,
 // and can log water with garmin_connect.add_hydration.
 // Summaries are cached in this browser: past days for good, today and yesterday
-// for 15 minutes (the watch syncs now and then, and Garmin limits requests).
+// for 2 minutes. The real limit is the watch: Garmin only has new numbers
+// after the watch has synced with the Garmin Connect app.
 
 const KEY = (date) => `md.garmin.${date}`;
-const FRESH_MS = 15 * 60 * 1000;
+const FRESH_MS = 2 * 60 * 1000;
 let available = null; // null = unknown, false = no garmin_connect services
 
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
@@ -38,6 +39,8 @@ function pick(resp) {
     bbWake: num(r.bodyBatteryAtWakeTime),
     rhr: num(s.restingHeartRate ?? r.restingHeartRate),
     sleepMin: r.sleepingSeconds != null ? Math.round(r.sleepingSeconds / 60) : null,
+    // "2026-12-09T18:40:34.17" is UTC without a zone mark
+    lastSync: r.lastSyncTimestampGMT ? Date.parse(r.lastSyncTimestampGMT.replace(/Z?$/, "Z")) : null,
   };
 }
 
@@ -74,14 +77,14 @@ export const fmtSleep = (min) => (min == null ? "–" : `${Math.floor(min / 60)}
 
 // ---------- activities ----------
 // The integration keeps the latest ~10 activities in the attributes of
-// sensor.<…>garmin_connect_last_activities. Read with get_states, cached 5 minutes.
+// sensor.<…>garmin_connect_last_activities. Read with get_states, cached 2 minutes.
 let actCache = { at: 0, list: [] };
 const pad2 = (n) => String(n).padStart(2, "0");
 const localDate = (iso) => { const d = new Date(iso); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
 
-export async function activitiesFor(conn, date) {
+export async function activitiesFor(conn, date, { force = false } = {}) {
   if (available === false) return [];
-  if (Date.now() - actCache.at > 5 * 60 * 1000) {
+  if (force || Date.now() - actCache.at > 2 * 60 * 1000) {
     try {
       const states = await conn.sendMessagePromise({ type: "get_states" });
       const s = states.find((x) => /garmin_connect_last_activities$/.test(x.entity_id));
