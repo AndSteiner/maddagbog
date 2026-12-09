@@ -16,6 +16,7 @@ import {
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
 import { assessDay, patterns } from "./fructose.js";
 import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js";
+import { detectGarmin, daySummary, addHydration, fmtSleep } from "./garmin.js";
 import {
   MEALS, SEVERITIES, SETTINGS_SUMMARY, mealOf, sevName, parseItem, toServiceData, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
@@ -73,6 +74,8 @@ let settingsItem = null; // the to-do item that holds settings
 let own = [];            // own foods: [{ word, level }]
 const DEFAULT_DRINKS = [{ name: "Vand", ml: 250, kcal: 0 }, { name: "Kaffe", ml: 200, kcal: 2 }, { name: "Te", ml: 250, kcal: 2 }];
 let drinks = DEFAULT_DRINKS; // quick-add drinks: [{ name, ml, kcal }]
+let hydrationSync = false;   // send quick-drink ml to Garmin
+let garminReady = false;     // Home Assistant has the Garmin Connect integration
 
 function guessMeal() {
   const h = new Date().getHours();
@@ -124,6 +127,11 @@ async function connect() {
   showMain();
   await loadLists();
   await subscribe();
+  detectGarmin(conn).then((ok) => {
+    garminReady = ok;
+    $("garmin-settings").hidden = !ok;
+    renderGarmin();
+  });
 }
 
 function handleAuthError(err) {
@@ -200,6 +208,8 @@ async function subscribe() {
       let settings = {};
       try { settings = (settingsItem && JSON.parse(settingsItem.description || "{}")) || {}; } catch {}
       own = Array.isArray(settings.foods) ? settings.foods : [];
+      hydrationSync = !!settings.hydrationSync;
+      $("hydration-sync").checked = hydrationSync;
       drinks = Array.isArray(settings.drinks)
         ? settings.drinks.map((d) => (typeof d === "string" ? { name: d, ml: null } : d)).filter((d) => d && d.name)
         : DEFAULT_DRINKS;
@@ -378,6 +388,7 @@ function render() {
   el.entries.replaceChildren(...list.map(entryRow));
   renderFructose(list);
   renderQuick();
+  renderGarmin();
 }
 
 const FX_ICON = { lav: "✓", middel: "!", høj: "!!" };
@@ -428,6 +439,7 @@ function fxLine(level, factor, why) {
 }
 
 function renderPatterns() {
+  if ($("fx-patterns").open) renderGarminPatterns();
   const p = patterns(entries, day, own);
   const sum = $("fx-pat-sum");
   const list = $("fx-pat-list");
@@ -463,6 +475,92 @@ function renderPatterns() {
   }
 }
 
+// ---------- Garmin ----------
+let garminToken = 0;
+async function renderGarmin() {
+  const box = $("garmin");
+  if (!garminReady || !conn) { box.hidden = true; return; }
+  const today = ymd(new Date());
+  if (day > today) { box.hidden = true; return; }
+  const token = ++garminToken;
+  const list = entries.filter((e) => e.date === day);
+  const kc = list.map(kcalOf).filter(Boolean);
+  const eaten = kc.reduce((s, k) => s + k.kcal, 0);
+  const est = kc.some((k) => k.est);
+  box.hidden = false;
+  $("g-eaten").textContent = kc.length ? `${est ? "ca. " : ""}${eaten.toLocaleString("da-DK")}` : "–";
+  const g = await daySummary(conn, day, today);
+  if (token !== garminToken) return; // a newer render took over
+  const set = (id, v) => { $(id).textContent = v; };
+  if (!g) {
+    ["g-burned", "g-balance", "g-sleep", "g-stress", "g-bb", "g-rhr", "g-steps"].forEach((id) => set(id, "–"));
+    set("g-note", "Ingen Garmin-data for denne dag endnu.");
+    return;
+  }
+  const isToday = day === today;
+  set("g-burned-label", isToday ? "Forbrændt indtil nu" : "Forbrændt");
+  set("g-burned", g.total != null ? g.total.toLocaleString("da-DK") : "–");
+  if (g.total != null && kc.length) {
+    const bal = eaten - g.total;
+    set("g-balance", `${bal > 0 ? "+" : bal < 0 ? "−" : ""}${Math.abs(bal).toLocaleString("da-DK")}`);
+    $("g-balance").dataset.sign = bal > 0 ? "plus" : "minus";
+  } else { set("g-balance", "–"); delete $("g-balance").dataset.sign; }
+  set("g-sleep", fmtSleep(g.sleepMin));
+  set("g-stress", g.stress != null ? `${g.stress}${g.stressMax != null ? ` (maks ${g.stressMax})` : ""}` : "–");
+  set("g-bb", g.bbLow != null && g.bbHigh != null ? `${g.bbLow}–${g.bbHigh}` : "–");
+  set("g-rhr", g.rhr != null ? `${g.rhr} bpm` : "–");
+  set("g-steps", g.steps != null ? g.steps.toLocaleString("da-DK") : "–");
+  set("g-note", `Fra Garmin Connect. Forbrændt er hele dagens forbrug inkl. hvilestofskifte${isToday ? " – tallet stiger hen over dagen" : ""}.`);
+}
+
+// Sleep and stress on days with and without stomach symptoms (last 30 days).
+let garminPatToken = 0;
+async function renderGarminPatterns() {
+  const wrap = $("fx-pat-garmin");
+  if (!garminReady || !$("fx-patterns").open) { wrap.hidden = !garminReady; return; }
+  wrap.hidden = false;
+  const token = ++garminPatToken;
+  const today = ymd(new Date());
+  const start = shiftDay(day, -29);
+  const days = [...new Set(entries.filter((e) => e.date >= start && e.date <= day && e.date <= today).map((e) => e.date))].sort();
+  const symptomDays = new Set(entries.filter((e) => e.meal === "mave" && e.date >= start && e.date <= day).map((e) => e.date));
+  const text = $("fx-pat-garmin-text");
+  const table = $("fx-pat-garmin-table");
+  if (!symptomDays.size) { text.textContent = "Når du har noteret mavesymptomer, sammenlignes søvn og stress på dage med og uden symptomer."; table.hidden = true; return; }
+  text.textContent = `Henter Garmin-data for ${days.length} dage…`;
+  // Symptoms often follow the night before, so a symptom day is compared with that day's sleep (Garmin puts last night's sleep on the day you wake up).
+  const rows = [];
+  for (const d of days) {
+    const g = await daySummary(conn, d, today);
+    if (token !== garminPatToken) return;
+    if (g) rows.push({ d, g, sym: symptomDays.has(d) });
+  }
+  const avg = (arr, f) => { const v = arr.map(f).filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  const A = rows.filter((r) => r.sym), B = rows.filter((r) => !r.sym);
+  if (!A.length || !B.length) { text.textContent = "Der skal være både dage med og uden symptomer med Garmin-data, før der kan sammenlignes."; table.hidden = true; return; }
+  const metrics = [
+    ["Søvn", (r) => r.g.sleepMin, (v) => fmtSleep(Math.round(v))],
+    ["Gns. stress", (r) => r.g.stress, (v) => Math.round(v)],
+    ["Laveste Body Battery", (r) => r.g.bbLow, (v) => Math.round(v)],
+    ["Hvilepuls", (r) => r.g.rhr, (v) => `${Math.round(v)} bpm`],
+  ];
+  table.tBodies[0].replaceChildren(...metrics.map(([name, f, fmt]) => {
+    const tr = document.createElement("tr");
+    const a = avg(A, f), b = avg(B, f);
+    for (const v of [name, a == null ? "–" : fmt(a), b == null ? "–" : fmt(b)]) {
+      const td = document.createElement(tr.children.length ? "td" : "th");
+      td.textContent = v;
+      tr.append(td);
+    }
+    return tr;
+  }));
+  table.hidden = false;
+  text.textContent = `Gennemsnit over ${A.length} dage med og ${B.length} dage uden mavesymptomer. Få dage giver usikre tal.`;
+}
+$("fx-patterns").addEventListener("toggle", renderGarminPatterns);
+
+$("hydration-sync").addEventListener("change", (e) => { hydrationSync = e.target.checked; saveSettings(); });
+
 // ---------- own foods (settings stored in Home Assistant) ----------
 async function saveOwn(next) {
   own = next; renderOwn(); render();
@@ -470,7 +568,7 @@ async function saveOwn(next) {
 }
 
 async function saveSettings() {
-  const description = JSON.stringify({ foods: own, drinks });
+  const description = JSON.stringify({ foods: own, drinks, hydrationSync });
   try {
     if (settingsItem) await callTodo("update_item", { item: settingsItem.uid, description });
     else await callTodo("add_item", { item: SETTINGS_SUMMARY, description });
@@ -744,11 +842,15 @@ async function quickAdd(d, btn) {
   // No kcal set for this drink: leave it to the automatic estimate.
   btn?.classList.add("pop");
   setTimeout(() => btn?.classList.remove("pop"), 250);
+  const sendWater = garminReady && hydrationSync && d.ml;
+  const stamp = `${date}T${entry.time || "12:00"}:00`;
   try {
     await callTodo("add_item", toServiceData(entry));
+    if (sendWater) addHydration(conn, d.ml, stamp).catch(() => toast("Kunne ikke sende væske til Garmin"));
     toast(`${text} +1`, () => {
       const added = entries.find((e) => !before.has(e.uid) && e.date === date && e.meal === "drikke" && norm(e.text) === norm(text));
       if (added) removeEntry(added); else toast("Kunne ikke fortryde – slet den i listen");
+      if (sendWater) addHydration(conn, -d.ml, stamp).catch(() => {});
     });
   } catch (err) { fail(err); }
 }

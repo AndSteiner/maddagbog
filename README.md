@@ -8,6 +8,7 @@ diary lives in **Home Assistant** as a to-do list (`todo.maddagbog`, from the
 
 - **Drikke** quick buttons: one tap adds a drink with the current time, e.g. "Kaffe (250 ml)", and shows today's count and total volume. "Ret" lets you rename, set the size, reorder or delete drink types; "＋ Ny" adds one
 - **Kalorier**: filled in automatically. The app estimates kcal from what you wrote (typical portions, quantities like "en skive", "2x750ml", "2/3 flaske", Danish compounds like "grydebrød") and shows it as "ca. 450 kcal", also for older entries. Type a number to override. "Find kcal" adds typical portions or searches packaged products in [Open Food Facts](https://world.openfoodfacts.org). Quick drinks can have a fixed kcal per serving
+- **Garmin** (optional, needs the [Garmin Connect](https://github.com/cyberjunky/home-assistant-garmin_connect) integration in Home Assistant): each day shows eaten vs. burned kcal, sleep, stress, Body Battery, resting heart rate and steps (via `garmin_connect.get_day_summary`, cached in the browser). "Dine mønstre" compares sleep and stress on days with and without stomach symptoms. Optionally sends water from the drink buttons to Garmin (`garmin_connect.add_hydration`)
 - Log what you ate or drank, with meal type (Morgenmad, Frokost, Aftensmad, Snack, Drikke), time and an optional note
 - Day view as a timeline, with a week strip showing how many entries each day has
 - Edit or delete entries, with undo after delete
@@ -49,6 +50,7 @@ for login and the connection. Each diary entry is one to-do item:
 
 - `todo/item/subscribe` gets the entries and pushes live updates
 - `todo.add_item`, `todo.update_item` and `todo.remove_item` handle changes
+- `garmin.js` reads Garmin day summaries and logs water
 - `calories.js` holds the portion estimates and the Open Food Facts search
 - `diary.js` holds the mapping between entries and to-do items
 - Own foods and quick drinks are stored as JSON in one extra item, `⚙️ Maddagbog-indstillinger` (no date), so they sync to every device

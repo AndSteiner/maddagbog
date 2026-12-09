@@ -115,6 +115,21 @@
       <h2 id="count">Dagens måltider</h2>
       <button id="copy-day" class="link-btn" hidden>Kopiér dagen</button>
     </div>
+    <section id="garmin" class="garmin" aria-label="Garmin" hidden>
+      <div class="g-energy">
+        <div><small>Spist</small><b id="g-eaten">–</b></div>
+        <div><small id="g-burned-label">Forbrændt</small><b id="g-burned">–</b></div>
+        <div><small>Balance</small><b id="g-balance">–</b></div>
+      </div>
+      <dl class="g-stats">
+        <div><dt>Søvn</dt><dd id="g-sleep">–</dd></div>
+        <div><dt>Stress</dt><dd id="g-stress">–</dd></div>
+        <div><dt>Body Battery</dt><dd id="g-bb">–</dd></div>
+        <div><dt>Hvilepuls</dt><dd id="g-rhr">–</dd></div>
+        <div><dt>Skridt</dt><dd id="g-steps">–</dd></div>
+      </dl>
+      <p id="g-note" class="g-note"></p>
+    </section>
     <section id="fructose" class="fructose" aria-live="polite" hidden>
       <div class="fx-head">
         <span id="fx-badge" class="fx-badge"></span>
@@ -130,6 +145,14 @@
         <summary>Dine mønstre – de sidste 30 dage</summary>
         <p id="fx-pat-sum" class="fx-text"></p>
         <ul id="fx-pat-list" class="fx-pat-list"></ul>
+        <div id="fx-pat-garmin" class="fx-pat-garmin" hidden>
+          <h4>Søvn og stress</h4>
+          <p id="fx-pat-garmin-text" class="fx-text"></p>
+          <table id="fx-pat-garmin-table" class="g-table" hidden>
+            <thead><tr><th></th><th>Dage med mavesymptomer</th><th>Andre dage</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
       </details>
       <p class="fx-foot">Vurderingen tæller kun fri fruktose og sorbitol og bygger på det, du har skrevet. Skjulte ingredienser i saucer o.l. kan den ikke se.</p>
     </section>
@@ -143,6 +166,12 @@
     <label for="list-select">Liste i Home Assistant</label>
     <select id="list-select"></select>
     <p class="muted small" id="connected-to"></p>
+
+    <div id="garmin-settings" hidden>
+      <h3 class="sub-head">Garmin</h3>
+      <label class="check"><input type="checkbox" id="hydration-sync"> Send væske fra drikkeknapperne til Garmin Connect</label>
+      <p class="muted small">Kun knapper med en størrelse i ml. "Fortryd" trækker det fra igen.</p>
+    </div>
 
     <h3 class="sub-head">Egne fødevarer</h3>
     <p class="muted small">Ord du selv har lært, hvordan du tåler. De går forud for appens egen liste og gemmes i Home Assistant.</p>
