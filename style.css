@@ -288,8 +288,6 @@ textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-
 .g-table th:first-child, .g-table thead th { text-align: left; white-space: normal; font-weight: 600; }
 .g-table thead th { color: var(--muted); font-size: .75rem; border-top: 0; }
 .g-table thead th + th, .g-table tbody td { text-align: right; }
-.check { display: flex; gap: 10px; align-items: center; font-size: .95rem; margin: 6px 0; }
-.check input { width: 20px; height: 20px; }
 .g-acts { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
 .g-acts h4 { margin: 0 0 4px; font-size: .75rem; font-weight: 400; color: var(--muted); }
 .g-acts ul { list-style: none; margin: 0; padding: 0; }
@@ -326,3 +324,14 @@ textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-
 .qd b { font-size: .85rem; }
 .qd i { width: 26px; height: 26px; font-size: 1.05rem; }
 .qd-new { padding: 3px 12px; }
+
+/* settings dialog */
+dialog { max-height: 90vh; overflow-y: auto; }
+#connected-to { overflow-wrap: anywhere; }
+.toggle-row { display: flex; gap: 12px; align-items: flex-start; font-weight: 400; font-size: .95rem; margin: 8px 0 4px; cursor: pointer; }
+.toggle-row input { appearance: auto; -webkit-appearance: checkbox; flex: none; width: 22px; height: 22px; min-height: 0; padding: 0; margin: 1px 0 0; accent-color: var(--accent); }
+.toggle-row span { min-width: 0; }
+.own-form { grid-template-columns: minmax(0, 1fr) auto; }
+.own-form #own-word { grid-column: 1 / -1; }
+.own-form select { width: 100%; }
+.own-form button { padding: 0 18px; font-size: 1rem; }

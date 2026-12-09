@@ -177,20 +177,20 @@
 
     <div id="garmin-settings" hidden>
       <h3 class="sub-head">Garmin</h3>
-      <label class="check"><input type="checkbox" id="hydration-sync"> Send væske fra drikkeknapperne til Garmin Connect</label>
+      <label class="toggle-row" for="hydration-sync"><input type="checkbox" id="hydration-sync"><span>Send væske fra drikkeknapperne til Garmin Connect</span></label>
       <p class="muted small">Kun knapper med en størrelse i ml. "Fortryd" trækker det fra igen.</p>
     </div>
 
     <h3 class="sub-head">Egne fødevarer</h3>
     <p class="muted small">Ord du selv har lært, hvordan du tåler. De går forud for appens egen liste og gemmes i Home Assistant.</p>
     <form id="own-form" class="own-form" autocomplete="off">
-      <input id="own-word" type="text" placeholder="F.eks. avocado" aria-label="Fødevare" required>
+      <input id="own-word" type="text" placeholder="Fødevare, f.eks. avocado" aria-label="Fødevare" required>
       <select id="own-level" aria-label="Hvordan tåler du det">
         <option value="høj">Tåler ikke</option>
         <option value="middel">Tåler lidt</option>
         <option value="ok">Tåler fint</option>
       </select>
-      <button type="submit" class="primary" aria-label="Tilføj">＋</button>
+      <button type="submit" class="primary">Tilføj</button>
     </form>
     <ul id="own-list" class="own-list"></ul>
 
