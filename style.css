@@ -316,3 +316,13 @@ textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-
 .timeline .icon-act:hover, .timeline .icon-act:focus-visible { background: var(--line); color: var(--text); }
 .timeline .icon-act.del:hover, .timeline .icon-act.del:focus-visible { color: var(--danger); }
 .timeline li.symptom .what { color: #7a5cc0; font-weight: 600; }
+
+/* compact quick drinks */
+.quick { margin-bottom: 10px; }
+.quick-head { margin-bottom: 6px; }
+.quick-drinks { gap: 6px; }
+.qd { min-height: 34px; padding: 3px 3px 3px 12px; gap: 6px; font-size: .88rem; }
+.qd small { font-size: .72rem; }
+.qd b { font-size: .85rem; }
+.qd i { width: 26px; height: 26px; font-size: 1.05rem; }
+.qd-new { padding: 3px 12px; }
