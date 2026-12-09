@@ -6,7 +6,7 @@ diary lives in **Home Assistant** as a to-do list (`todo.maddagbog`, from the
 
 ## Features
 
-- **Drikke** quick buttons: one tap adds a drink with the current time and shows today's count (×2). Add your own with "＋ Ny", reorder or remove them under ⋯
+- **Drikke** quick buttons: one tap adds a drink with the current time, e.g. "Kaffe (250 ml)", and shows today's count and total volume. "Ret" lets you rename, set the size, reorder or delete drink types; "＋ Ny" adds one
 - Log what you ate or drank, with meal type (Morgenmad, Frokost, Aftensmad, Snack, Drikke), time and an optional note
 - Day view as a timeline, with a week strip showing how many entries each day has
 - Edit or delete entries, with undo after delete

@@ -48,7 +48,9 @@ const el = {
   sevRow: $("sev-row"), sevs: $("sevs"),
   ownForm: $("own-form"), ownWord: $("own-word"), ownLevel: $("own-level"), ownList: $("own-list"),
   quickDrinks: $("quick-drinks"), quickNew: $("quick-new"), quickNewName: $("quick-new-name"),
-  quickNewCancel: $("quick-new-cancel"), drinkList: $("drink-list"),
+  quickNewCancel: $("quick-new-cancel"), quickNewSize: $("quick-new-size"), quickTotal: $("quick-total"),
+  quickEdit: $("quick-edit"), quickEditor: $("quick-editor"), quickEditList: $("quick-edit-list"),
+  quickEditDone: $("quick-edit-done"),
   toast: $("toast"), toastMsg: $("toast-msg"), toastUndo: $("toast-undo"),
 };
 
@@ -65,8 +67,8 @@ let undoFn = null;       // what "Fortryd" does for the current toast
 let sev = "let";         // severity for stomach-symptom entries
 let settingsItem = null; // the to-do item that holds settings
 let own = [];            // own foods: [{ word, level }]
-const DEFAULT_DRINKS = ["Vand", "Kaffe", "Te"];
-let drinks = DEFAULT_DRINKS; // quick-add drinks
+const DEFAULT_DRINKS = [{ name: "Vand", ml: 250 }, { name: "Kaffe", ml: 200 }, { name: "Te", ml: 250 }];
+let drinks = DEFAULT_DRINKS; // quick-add drinks: [{ name, ml }]
 
 function guessMeal() {
   const h = new Date().getHours();
@@ -194,11 +196,12 @@ async function subscribe() {
       let settings = {};
       try { settings = (settingsItem && JSON.parse(settingsItem.description || "{}")) || {}; } catch {}
       own = Array.isArray(settings.foods) ? settings.foods : [];
-      drinks = Array.isArray(settings.drinks) ? settings.drinks : DEFAULT_DRINKS;
+      drinks = Array.isArray(settings.drinks)
+        ? settings.drinks.map((d) => (typeof d === "string" ? { name: d, ml: null } : d)).filter((d) => d && d.name)
+        : DEFAULT_DRINKS;
       entries = items.filter((i) => i !== settingsItem).map(parseItem).filter((e) => e.date);
       render();
       renderOwn();
-      renderDrinkSettings();
     },
     { type: "todo/item/subscribe", entity_id: entityId },
   );
@@ -562,26 +565,47 @@ el.toastUndo.addEventListener("click", () => {
 });
 
 // ---------- quick drinks ----------
-const sameDrink = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+// A quick drink is logged as "<name> (<size>)", e.g. "Kaffe (200 ml)".
+const fmtMl = (ml) => (ml >= 1000 ? `${String(+(ml / 1000).toFixed(2)).replace(".", ",")} l` : `${ml} ml`);
+const drinkText = (d) => (d.ml ? `${d.name} (${fmtMl(d.ml)})` : d.name);
+const norm = (t) => t.trim().toLowerCase();
+// Does an entry's text belong to this drink type? ("Kaffe", "Kaffe (200 ml)", "kaffe (1 l)")
+const isDrink = (text, name) => { const t = norm(text), n = norm(name); return t === n || t.startsWith(n + " ("); };
+// Volume in ml from a text like "Vand (500 ml)", "Kaffe, 2x750ml", "Øl 33 cl", "1,5 l"
+function volumeOf(text) {
+  const m = text.toLowerCase().match(/(?:(\d+)\s*x\s*)?(\d+(?:[.,]\d+)?)\s*(ml|cl|dl|l)\b/);
+  if (!m) return 0;
+  const n = parseFloat(m[2].replace(",", ".")) * ({ ml: 1, cl: 10, dl: 100, l: 1000 }[m[3]]);
+  return Math.round(n * (m[1] ? +m[1] : 1));
+}
+let editingDrinks = false;
 
 function renderQuick() {
   const todays = entries.filter((e) => e.date === day && e.meal === "drikke");
+  const total = todays.reduce((s, e) => s + volumeOf(e.text), 0);
+  el.quickTotal.textContent = total ? `${day === ymd(new Date()) ? "I dag" : "Denne dag"}: ${fmtMl(total)}` : "Tryk for at tilføje én";
+  el.quickEdit.textContent = editingDrinks ? "" : "Ret";
+  el.quickEdit.hidden = editingDrinks;
+  el.quickDrinks.hidden = editingDrinks;
+  el.quickEditor.hidden = !editingDrinks;
+  if (editingDrinks) return;
   el.quickDrinks.replaceChildren(
-    ...drinks.map((name) => {
-      const n = todays.filter((e) => sameDrink(e.text, name)).length;
+    ...drinks.map((d) => {
+      const n = todays.filter((e) => isDrink(e.text, d.name)).length;
       const b = document.createElement("button");
       b.type = "button";
       b.className = "qd";
-      b.setAttribute("aria-label", `Tilføj ${name}${n ? `, ${n} i dag` : ""}`);
+      b.setAttribute("aria-label", `Tilføj ${drinkText(d)}${n ? `, ${n} i dag` : ""}`);
       const label = document.createElement("span");
-      label.textContent = name;
+      label.textContent = d.name;
       b.append(label);
+      if (d.ml) { const sz = document.createElement("small"); sz.textContent = fmtMl(d.ml); b.append(sz); }
       if (n) { const c = document.createElement("b"); c.textContent = `×${n}`; b.append(c); }
       const plus = document.createElement("i");
       plus.textContent = "+";
       plus.setAttribute("aria-hidden", "true");
       b.append(plus);
-      b.addEventListener("click", () => quickAdd(name, b));
+      b.addEventListener("click", () => quickAdd(d, b));
       return b;
     }),
     (() => {
@@ -595,63 +619,80 @@ function renderQuick() {
   );
 }
 
-async function quickAdd(name, btn) {
+async function quickAdd(d, btn) {
   const before = new Set(entries.map((e) => e.uid));
   const date = day;
-  const entry = { text: name, meal: "drikke", time: date === ymd(new Date()) ? nowHM() : "", note: "", date };
+  const text = drinkText(d);
+  const entry = { text, meal: "drikke", time: date === ymd(new Date()) ? nowHM() : "", note: "", date };
   btn?.classList.add("pop");
   setTimeout(() => btn?.classList.remove("pop"), 250);
   try {
     await callTodo("add_item", toServiceData(entry));
-    toast(`${name} +1`, () => {
-      const added = entries.find((e) => !before.has(e.uid) && e.date === date && e.meal === "drikke" && sameDrink(e.text, name));
+    toast(`${text} +1`, () => {
+      const added = entries.find((e) => !before.has(e.uid) && e.date === date && e.meal === "drikke" && norm(e.text) === norm(text));
       if (added) removeEntry(added); else toast("Kunne ikke fortryde – slet den i listen");
     });
   } catch (err) { fail(err); }
 }
 
+const parseMl = (v) => { const n = Math.round(parseFloat(String(v).replace(",", "."))); return n > 0 ? n : null; };
+
 el.quickNew.addEventListener("submit", (e) => {
   e.preventDefault();
   const name = el.quickNewName.value.trim();
   if (!name) return;
-  el.quickNewName.value = "";
+  const ml = parseMl(el.quickNewSize.value);
+  el.quickNewName.value = ""; el.quickNewSize.value = "";
   el.quickNew.hidden = true;
-  if (!drinks.some((d) => sameDrink(d, name))) {
-    drinks = [...drinks, name];
-    renderQuick(); renderDrinkSettings();
-    saveSettings();
-  }
+  const i = drinks.findIndex((d) => norm(d.name) === norm(name) && d.ml === ml);
+  if (i === -1) { drinks = [...drinks, { name, ml }]; renderQuick(); saveSettings(); }
 });
-el.quickNewCancel.addEventListener("click", () => { el.quickNew.hidden = true; el.quickNewName.value = ""; });
+el.quickNewCancel.addEventListener("click", () => { el.quickNew.hidden = true; el.quickNewName.value = ""; el.quickNewSize.value = ""; });
 
-function renderDrinkSettings() {
-  el.drinkList.replaceChildren(...drinks.map((name, i) => {
+// ---------- edit drink types: rename, size, order, delete ----------
+el.quickEdit.addEventListener("click", () => { editingDrinks = true; el.quickNew.hidden = true; renderDrinkEditor(); renderQuick(); });
+el.quickEditDone.addEventListener("click", () => {
+  editingDrinks = false;
+  // Read the inputs back; empty names are dropped.
+  const next = [...el.quickEditList.children].map((li) => ({
+    name: li.querySelector(".qe-name").value.trim(),
+    ml: parseMl(li.querySelector(".qe-size").value),
+  })).filter((d) => d.name);
+  const changed = JSON.stringify(next) !== JSON.stringify(drinks);
+  drinks = next;
+  renderQuick();
+  if (changed) { saveSettings(); toast("Drikkevarer gemt"); }
+});
+
+function renderDrinkEditor() {
+  el.quickEditList.replaceChildren(...drinks.map((d, i) => {
     const li = document.createElement("li");
-    const w = document.createElement("span");
-    w.textContent = name;
+    const name = document.createElement("input");
+    name.className = "qe-name"; name.type = "text"; name.value = d.name;
+    name.setAttribute("aria-label", "Navn");
+    const sizeWrap = document.createElement("span");
+    sizeWrap.className = "size-field";
+    const size = document.createElement("input");
+    size.className = "qe-size"; size.type = "number"; size.inputMode = "numeric"; size.min = "0"; size.step = "10";
+    size.placeholder = "–"; size.value = d.ml || "";
+    size.setAttribute("aria-label", `Størrelse for ${d.name} i ml`);
+    const unit = document.createElement("small"); unit.textContent = "ml";
+    sizeWrap.append(size, unit);
     const up = document.createElement("button");
-    up.type = "button";
-    up.className = "icon-btn";
-    up.setAttribute("aria-label", `Flyt ${name} op`);
-    up.textContent = "↑";
-    up.disabled = i === 0;
-    up.addEventListener("click", () => {
-      const next = [...drinks];
-      [next[i - 1], next[i]] = [next[i], next[i - 1]];
-      drinks = next; renderQuick(); renderDrinkSettings(); saveSettings();
-    });
+    up.type = "button"; up.className = "icon-btn"; up.textContent = "↑"; up.disabled = i === 0;
+    up.setAttribute("aria-label", `Flyt ${d.name} op`);
+    up.addEventListener("click", () => { const prev = li.previousElementSibling; if (prev) { prev.before(li); syncUp(); } });
     const del = document.createElement("button");
-    del.type = "button";
-    del.className = "icon-btn";
-    del.setAttribute("aria-label", `Fjern ${name}`);
-    del.textContent = "✕";
-    del.addEventListener("click", () => {
-      drinks = drinks.filter((_, k) => k !== i);
-      renderQuick(); renderDrinkSettings(); saveSettings();
-    });
-    li.append(w, up, del);
+    del.type = "button"; del.className = "icon-btn danger"; del.textContent = "✕";
+    del.setAttribute("aria-label", `Slet ${d.name}`);
+    del.addEventListener("click", () => { li.remove(); syncUp(); });
+    li.append(name, sizeWrap, up, del);
     return li;
   }));
+}
+// Disable the ↑ on the first row after moves/deletes.
+function syncUp() {
+  [...el.quickEditList.children].forEach((li, i) => { li.querySelector("button").disabled = i === 0; });
 }
 
 // Resubscribe when the phone wakes the app back up.

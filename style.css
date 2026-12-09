@@ -229,3 +229,18 @@ textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-
 .quick-new { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; margin-top: 10px; }
 .own-list li button:disabled { opacity: .3; }
 #toast-msg { white-space: nowrap; }
+.quick-head .link-btn { margin-left: auto; padding: 4px 6px; }
+.qd small { color: var(--muted); font-size: .8rem; }
+.size-field { position: relative; display: block; }
+.size-field input { padding-right: 34px; width: 100%; }
+.size-field small { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.quick-new { grid-template-columns: minmax(0, 1fr) 96px; }
+.quick-new button { grid-row: 2; }
+.quick-new .primary { grid-column: 1; }
+.quick-editor { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; }
+.quick-edit-list { list-style: none; margin: 0; padding: 0; }
+.quick-edit-list li { display: grid; grid-template-columns: minmax(0, 1fr) 96px 40px 40px; gap: 6px; align-items: center; padding: 6px 0; }
+.quick-edit-list li + li { border-top: 1px solid var(--line); }
+.quick-edit-list .icon-btn { padding: 6px; }
+.quick-edit-list .icon-btn:disabled { opacity: .3; }
+.quick-editor .row { margin-top: 8px; }
