@@ -54,7 +54,7 @@ const RULES = [
   { w: ["frugtsalat", "frugtyoghurt", "frugtstang", "frugtbar"], level: "middel", f: "Mulig fri fruktose", why: "Afhænger af frugten – æble, pære og mango er værst." },
   { w: ["müsli", "musli", "granola", "proteinbar"], level: "middel", f: "Mulig fri fruktose", why: "Indeholder ofte tørret frugt, honning eller sorbitol." },
   // ---------- sauces ----------
-  { w: ["sweet chili", "teriyaki", "hoisin", "bbq", "barbecue", "ketchup", "takoyaki", "sød sauce", "dressing", "glace"], level: "middel", f: "Mulig fri fruktose", why: "Søde saucer er tit sødet med fruktosesirup eller honning – tjek ingredienserne." },
+  { w: ["sweet chili", "teriyaki", "hoisin", "bbq", "barbecue", "ketchup", "takoyaki", "sød sauce", "honningdressing", "glace"], level: "middel", f: "Mulig fri fruktose", why: "Søde saucer er tit sødet med fruktosesirup eller honning – tjek ingredienserne." },
 ];
 
 // Foods recognised as fructose-friendly (no notable free fructose or sorbitol).
