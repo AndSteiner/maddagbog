@@ -20,6 +20,7 @@ const PORTIONS = [
   P("Ramen", "1 skål", 600, "ret", "ramen nudelsuppe"),
   P("Pad thai", "1 portion", 650, "ret", "padthai pad thai"),
   P("Wokret", "1 portion", 600, "ret", "wok wokret"),
+  P("Stegte ris / fried rice", "1 portion", 600, "ret", "friedrice stegteris nasi"),
   P("Curry med ris", "1 portion", 650, "ret", "curry karry"),
   P("Burger", "1 stk", 550, "ret", "burger", { count: 1 }),
   P("Pizza", "1 hel", 900, "ret", "pizza"),
@@ -153,7 +154,7 @@ function kcalFor(item, q) {
 // quantity ("2x750ml kander") belongs to the item before it. When the text names
 // a dish, single ingredients are taken to be part of it and not counted again.
 export function estimateKcal(text) {
-  const raw = norm(text).replace(/\(([^)]*)\)/g, " , $1 ");
+  const raw = norm(text).replace(/fried\s+rice/g, "friedrice").replace(/stegte\s+ris/g, "stegteris").replace(/\(([^)]*)\)/g, " , $1 ");
   const chunks = raw.split(/,|\+|\n|;|\bog\b|\bmed\b/).map((c) => c.trim()).filter(Boolean);
   const found = [];
   for (const c of chunks) {
