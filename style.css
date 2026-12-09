@@ -290,3 +290,12 @@ textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-
 .g-table thead th + th, .g-table tbody td { text-align: right; }
 .check { display: flex; gap: 10px; align-items: center; font-size: .95rem; margin: 6px 0; }
 .check input { width: 20px; height: 20px; }
+.g-acts { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.g-acts h4 { margin: 0 0 4px; font-size: .75rem; font-weight: 400; color: var(--muted); }
+.g-acts ul { list-style: none; margin: 0; padding: 0; }
+.g-acts li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 0; }
+.g-acts li div { min-width: 0; }
+.g-acts strong { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.g-acts small { color: var(--muted); font-size: .8rem; }
+.g-acts b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.g-acts .g-act-sum { border-top: 1px solid var(--line); margin-top: 4px; color: var(--muted); }

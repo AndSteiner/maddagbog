@@ -16,7 +16,7 @@ import {
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
 import { assessDay, patterns } from "./fructose.js";
 import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js";
-import { detectGarmin, daySummary, addHydration, fmtSleep } from "./garmin.js";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType } from "./garmin.js";
 import {
   MEALS, SEVERITIES, SETTINGS_SUMMARY, mealOf, sevName, parseItem, toServiceData, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
@@ -489,8 +489,9 @@ async function renderGarmin() {
   const est = kc.some((k) => k.est);
   box.hidden = false;
   $("g-eaten").textContent = kc.length ? `${est ? "ca. " : ""}${eaten.toLocaleString("da-DK")}` : "–";
-  const g = await daySummary(conn, day, today);
+  const [g, acts] = await Promise.all([daySummary(conn, day, today), activitiesFor(conn, day)]);
   if (token !== garminToken) return; // a newer render took over
+  renderActivities(acts);
   const set = (id, v) => { $(id).textContent = v; };
   if (!g) {
     ["g-burned", "g-balance", "g-sleep", "g-stress", "g-bb", "g-rhr", "g-steps"].forEach((id) => set(id, "–"));
@@ -510,7 +511,35 @@ async function renderGarmin() {
   set("g-bb", g.bbLow != null && g.bbHigh != null ? `${g.bbLow}–${g.bbHigh}` : "–");
   set("g-rhr", g.rhr != null ? `${g.rhr} bpm` : "–");
   set("g-steps", g.steps != null ? g.steps.toLocaleString("da-DK") : "–");
-  set("g-note", `Fra Garmin Connect. Forbrændt er hele dagens forbrug inkl. hvilestofskifte${isToday ? " – tallet stiger hen over dagen" : ""}.`);
+  set("g-note", `Fra Garmin Connect. Forbrændt er hele dagens forbrug inkl. hvilestofskifte og aktiviteter${isToday ? " – tallet stiger hen over dagen" : ""}.`);
+}
+
+function renderActivities(acts) {
+  $("g-acts").hidden = !acts.length;
+  $("g-act-list").replaceChildren(...acts.map((a) => {
+    const li = document.createElement("li");
+    const info = document.createElement("div");
+    const name = document.createElement("strong");
+    name.textContent = a.name;
+    const sub = document.createElement("small");
+    sub.textContent = [a.time, activityType(a.type),
+      a.km != null ? `${a.km.toLocaleString("da-DK", { maximumFractionDigits: 2 })} km` : "",
+      a.min != null ? `${a.min} min` : ""].filter(Boolean).join(" · ");
+    info.append(name, sub);
+    const k = document.createElement("b");
+    k.textContent = a.kcal != null ? `${a.kcal.toLocaleString("da-DK")} kcal` : "–";
+    li.append(info, k);
+    return li;
+  }));
+  if (acts.length > 1) {
+    const li = document.createElement("li");
+    li.className = "g-act-sum";
+    const t = document.createElement("span"); t.textContent = "I alt";
+    const k = document.createElement("b");
+    k.textContent = `${acts.reduce((s, a) => s + (a.kcal || 0), 0).toLocaleString("da-DK")} kcal`;
+    li.append(t, k);
+    $("g-act-list").append(li);
+  }
 }
 
 // Sleep and stress on days with and without stomach symptoms (last 30 days).

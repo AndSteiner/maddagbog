@@ -71,3 +71,35 @@ export async function addHydration(conn, ml, timestamp) {
 }
 
 export const fmtSleep = (min) => (min == null ? "–" : `${Math.floor(min / 60)} t ${String(min % 60).padStart(2, "0")} min`);
+
+// ---------- activities ----------
+// The integration keeps the latest ~10 activities in the attributes of
+// sensor.<…>garmin_connect_last_activities. Read with get_states, cached 5 minutes.
+let actCache = { at: 0, list: [] };
+const pad2 = (n) => String(n).padStart(2, "0");
+const localDate = (iso) => { const d = new Date(iso); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
+
+export async function activitiesFor(conn, date) {
+  if (available === false) return [];
+  if (Date.now() - actCache.at > 5 * 60 * 1000) {
+    try {
+      const states = await conn.sendMessagePromise({ type: "get_states" });
+      const s = states.find((x) => /garmin_connect_last_activities$/.test(x.entity_id));
+      actCache = { at: Date.now(), list: (s && s.attributes.last_activities) || [] };
+    } catch { actCache = { at: Date.now(), list: actCache.list }; }
+  }
+  return actCache.list
+    .filter((a) => a.startTime && localDate(a.startTime) === date)
+    .map((a) => ({
+      name: a.activityName || "Aktivitet",
+      type: a.activityType || "",
+      km: a.distance ? a.distance / 1000 : null,
+      min: a.duration ? Math.round(a.duration / 60) : null,
+      kcal: a.calories != null ? Math.round(a.calories) : null,
+      time: (() => { const d = new Date(a.startTime); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`; })(),
+    }))
+    .sort((a, b) => (a.time < b.time ? -1 : 1));
+}
+
+const TYPE_DA = { running: "Løb", walking: "Gang", cycling: "Cykling", swimming: "Svømning", hiking: "Vandretur", strength_training: "Styrketræning", indoor_cycling: "Indendørs cykling", treadmill_running: "Løbebånd", yoga: "Yoga" };
+export const activityType = (t) => TYPE_DA[t] || "";
