@@ -10,7 +10,12 @@ diary lives in **Home Assistant** as a to-do list (`todo.maddagbog`, from the
 - Day view as a timeline, with a week strip showing how many entries each day has
 - Edit or delete entries, with undo after delete
 - "Kopiér dagen" copies the day as plain text
-- Fruktose-vurdering: a day summary that flags known sources of free fructose and sorbitol in what you wrote (rules in `fructose.js`)
+- **Fruktose-vurdering** (rules in `fructose.js`, free fructose and sorbitol only):
+  - flags ~100 known sources (fruit, sweeteners, drinks, dried fruit, sweet sauces) and lists what was recognised as fructose-friendly
+  - portion words adjust the rating ("lidt/en skive avocado" ↓, "en hel avocado" ↑)
+  - several small sources in one meal count as stacking
+- **Mave**: log stomach symptoms (let/middel/kraftig). "Dine mønstre" shows, for the last 30 days, how often each flagged food was followed by symptoms within 24 hours
+- **Egne fødevarer** (⋯ menu): mark words as *tåler ikke / tåler lidt / tåler fint*; they override the built-in list
 - Live sync over Home Assistant's WebSocket API, with auto-reconnect
 - Installs to the home screen and follows light/dark mode
 
@@ -38,11 +43,12 @@ for login and the connection. Each diary entry is one to-do item:
 |---------------|-----------------------------------------------------------------|
 | `summary`     | What you ate or drank                                           |
 | `due`         | Date, plus time if you entered one                              |
-| `description` | Meal type on the first line, then the note (if any)             |
+| `description` | Meal type on the first line (`Mave · kraftig` for symptoms), then the note |
 
 - `todo/item/subscribe` gets the entries and pushes live updates
 - `todo.add_item`, `todo.update_item` and `todo.remove_item` handle changes
 - `diary.js` holds the mapping between entries and to-do items
+- Own foods are stored as JSON in one extra item, `⚙️ Maddagbog-indstillinger` (no date), so they sync to every device
 
 Because the entries are ordinary to-do items, you can also see them in Home Assistant's
 To-do panel. Login tokens are stored only in the browser on each device.

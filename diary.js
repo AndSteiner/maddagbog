@@ -6,7 +6,17 @@ export const MEALS = [
   { key: "aften", name: "Aftensmad", color: "#d9402a" },
   { key: "snack", name: "Snack", color: "#b5773a" },
   { key: "drikke", name: "Drikke", color: "#2f80c9" },
+  { key: "mave", name: "Mave", color: "#7a5cc0" },
 ];
+// Severity for stomach-symptom entries.
+export const SEVERITIES = [
+  { key: "let", name: "Let" },
+  { key: "middel", name: "Middel" },
+  { key: "kraftig", name: "Kraftig" },
+];
+export const sevName = (k) => (SEVERITIES.find((s) => s.key === k) || SEVERITIES[0]).name;
+// The diary stores its settings (own foods) in one to-do item with this name and no date.
+export const SETTINGS_SUMMARY = "⚙️ Maddagbog-indstillinger";
 const OTHER = { key: "andet", name: "Andet", color: "#8a8580" };
 
 export const mealOf = (key) => MEALS.find((m) => m.key === key) || OTHER;
@@ -22,10 +32,13 @@ export function parseItem(item) {
   const date = /^\d{4}-\d{2}-\d{2}/.test(due) ? due.slice(0, 10) : null;
   const time = due.length > 10 ? due.slice(11, 16) : "";
   const lines = (item.description || "").split("\n");
-  const first = lines[0].trim().toLowerCase();
+  // First line: "Frokost" or, for symptoms, "Mave · kraftig"
+  const [first, sevText] = lines[0].split("·").map((s) => s.trim().toLowerCase());
   const m = MEALS.find((x) => x.name.toLowerCase() === first);
   const note = (m ? lines.slice(1) : lines).join("\n").trim();
-  return { uid: item.uid, text: item.summary || "", date, time, meal: m ? m.key : "andet", note };
+  const entry = { uid: item.uid, text: item.summary || "", date, time, meal: m ? m.key : "andet", note };
+  if (entry.meal === "mave") entry.sev = SEVERITIES.some((s) => s.key === sevText) ? sevText : "let";
+  return entry;
 }
 
 // Entry → service data for todo.add_item (summary in `item`).
@@ -33,7 +46,8 @@ export function toServiceData(e) {
   const m = mealOf(e.meal);
   const data = {
     item: e.text,
-    description: m.key === "andet" ? (e.note || "") : m.name + (e.note ? "\n" + e.note : ""),
+    description: m.key === "andet" ? (e.note || "")
+      : m.name + (m.key === "mave" ? ` · ${e.sev || "let"}` : "") + (e.note ? "\n" + e.note : ""),
   };
   if (e.time) data.due_datetime = `${e.date} ${e.time}:00`;
   else data.due_date = e.date;
@@ -47,4 +61,4 @@ export const sortEntries = (list) => [...list].sort((a, b) => {
 });
 
 export const dayText = (title, list) =>
-  [title, ...list.map((e) => `${e.time || "–"} ${mealOf(e.meal).name}: ${e.text}${e.note ? ` (${e.note})` : ""}`)].join("\n");
+  [title, ...list.map((e) => `${e.time || "–"} ${mealOf(e.meal).name}${e.meal === "mave" ? ` (${sevName(e.sev).toLowerCase()})` : ""}: ${e.text}${e.note ? ` (${e.note})` : ""}`)].join("\n");

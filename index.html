@@ -52,6 +52,10 @@
 
     <form id="entry-form" class="entry" autocomplete="off">
       <div id="meals" class="chips" role="group" aria-label="Måltid"></div>
+      <div id="sev-row" class="sev-row" hidden>
+        <span class="muted small">Hvor slemt?</span>
+        <div id="sevs" class="seg" role="group" aria-label="Hvor slemt"></div>
+      </div>
       <div class="fields">
         <div class="f-time">
           <label for="time">Tidspunkt</label>
@@ -83,6 +87,13 @@
         </div>
       </div>
       <ul id="fx-items" class="fx-items"></ul>
+      <p id="fx-safe" class="fx-safe" hidden></p>
+      <p id="fx-symptoms" class="fx-symptoms" hidden></p>
+      <details id="fx-patterns" class="fx-patterns">
+        <summary>Dine mønstre – de sidste 30 dage</summary>
+        <p id="fx-pat-sum" class="fx-text"></p>
+        <ul id="fx-pat-list" class="fx-pat-list"></ul>
+      </details>
       <p class="fx-foot">Vurderingen tæller kun fri fruktose og sorbitol og bygger på det, du har skrevet. Skjulte ingredienser i saucer o.l. kan den ikke se.</p>
     </section>
     <ol id="entries" class="timeline"></ol>
@@ -95,6 +106,20 @@
     <label for="list-select">Liste i Home Assistant</label>
     <select id="list-select"></select>
     <p class="muted small" id="connected-to"></p>
+
+    <h3 class="sub-head">Egne fødevarer</h3>
+    <p class="muted small">Ord du selv har lært, hvordan du tåler. De går forud for appens egen liste og gemmes i Home Assistant.</p>
+    <form id="own-form" class="own-form" autocomplete="off">
+      <input id="own-word" type="text" placeholder="F.eks. avocado" aria-label="Fødevare" required>
+      <select id="own-level" aria-label="Hvordan tåler du det">
+        <option value="høj">Tåler ikke</option>
+        <option value="middel">Tåler lidt</option>
+        <option value="ok">Tåler fint</option>
+      </select>
+      <button type="submit" class="primary" aria-label="Tilføj">＋</button>
+    </form>
+    <ul id="own-list" class="own-list"></ul>
+
     <div class="row">
       <button id="logout" class="danger">Log ud</button>
       <button id="menu-close" class="primary">Færdig</button>

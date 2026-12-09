@@ -1,8 +1,9 @@
 // Maddagbog — a tiny food diary backed by a Home Assistant to-do list.
-// Each meal is one to-do item:
-//   summary     = what you ate/drank
-//   due         = date and (optionally) time of the meal
-//   description = meal type on the first line, optional note on the lines after
+// Each meal (or stomach symptom) is one to-do item:
+//   summary     = what you ate/drank, or how the stomach feels
+//   due         = date and (optionally) time
+//   description = meal type on the first line ("Mave · kraftig" for symptoms), note after
+// One extra item without a date holds the settings (own foods) as JSON.
 // Storage and sync are handled entirely by Home Assistant over its WebSocket API.
 
 import {
@@ -13,8 +14,11 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay } from "./fructose.js";
-import { MEALS, mealOf, parseItem, toServiceData, sortEntries, ymd, parseYmd, shiftDay, dayText } from "./diary.js";
+import { assessDay, patterns } from "./fructose.js";
+import {
+  MEALS, SEVERITIES, SETTINGS_SUMMARY, mealOf, sevName, parseItem, toServiceData, sortEntries,
+  ymd, parseYmd, shiftDay, dayText,
+} from "./diary.js";
 
 // ---------- local settings (per device) ----------
 const LS = {
@@ -41,6 +45,8 @@ const el = {
   count: $("count"), copyDay: $("copy-day"), entries: $("entries"), empty: $("empty"),
   menu: $("menu"), listSelect: $("list-select"), connectedTo: $("connected-to"),
   logout: $("logout"), menuClose: $("menu-close"),
+  sevRow: $("sev-row"), sevs: $("sevs"),
+  ownForm: $("own-form"), ownWord: $("own-word"), ownLevel: $("own-level"), ownList: $("own-list"),
   toast: $("toast"), toastMsg: $("toast-msg"), toastUndo: $("toast-undo"),
 };
 
@@ -54,6 +60,9 @@ let day = ymd(new Date());
 let meal = guessMeal();
 let editing = null;      // entry being edited
 let undoEntry = null;    // last deleted entry, for "Fortryd"
+let sev = "let";         // severity for stomach-symptom entries
+let settingsItem = null; // the to-do item that holds settings
+let own = [];            // own foods: [{ word, level }]
 
 function guessMeal() {
   const h = new Date().getHours();
@@ -175,7 +184,14 @@ async function loadLists() {
 async function subscribe() {
   if (unsubscribe) { try { await unsubscribe(); } catch {} unsubscribe = null; }
   unsubscribe = await conn.subscribeMessage(
-    (event) => { entries = (event.items || []).map(parseItem).filter((e) => e.date); render(); },
+    (event) => {
+      const items = event.items || [];
+      settingsItem = items.find((i) => i.summary === SETTINGS_SUMMARY && !i.due) || null;
+      try { own = (settingsItem && JSON.parse(settingsItem.description || "{}").foods) || []; } catch { own = []; }
+      entries = items.filter((i) => i !== settingsItem).map(parseItem).filter((e) => e.date);
+      render();
+      renderOwn();
+    },
     { type: "todo/item/subscribe", entity_id: entityId },
   );
 }
@@ -227,6 +243,18 @@ function renderMeals() {
     b.addEventListener("click", () => { meal = m.key; renderMeals(); });
     return b;
   }));
+  const isSymptom = meal === "mave";
+  el.sevRow.hidden = !isSymptom;
+  el.sevs.replaceChildren(...SEVERITIES.map((s) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = s.name;
+    b.setAttribute("aria-pressed", String(s.key === sev));
+    b.addEventListener("click", () => { sev = s.key; renderMeals(); });
+    return b;
+  }));
+  document.querySelector('label[for="what"]').textContent = isSymptom ? "Hvordan har maven det?" : "Hvad spiste eller drak du?";
+  el.what.placeholder = isSymptom ? "F.eks. oppustet, ondt, luft i maven" : "F.eks. havregryn med blåbær og kaffe";
 }
 
 function resetForm() {
@@ -242,6 +270,7 @@ function resetForm() {
 function startEdit(entry) {
   editing = entry;
   meal = entry.meal;
+  sev = entry.sev || "let";
   renderMeals();
   el.time.value = entry.time;
   el.what.value = entry.text;
@@ -255,8 +284,9 @@ function startEdit(entry) {
 el.form.addEventListener("submit", (e) => {
   e.preventDefault();
   const text = el.what.value.trim();
-  if (!text) { el.what.focus(); return toast("Skriv hvad du spiste"); }
+  if (!text) { el.what.focus(); return toast(meal === "mave" ? "Skriv hvordan maven har det" : "Skriv hvad du spiste"); }
   const entry = { text, meal, time: el.time.value, note: el.note.value.trim(), date: editing ? editing.date : day };
+  if (meal === "mave") entry.sev = sev;
   if (editing) updateEntry(editing, entry); else addEntry(entry);
   resetForm();
 });
@@ -312,31 +342,126 @@ function render() {
 
 const FX_ICON = { lav: "✓", middel: "!", høj: "!!" };
 function renderFructose(list) {
-  const a = assessDay(list);
+  const foods = list.filter((e) => e.meal !== "mave");
+  const symptoms = list.filter((e) => e.meal === "mave");
   const box = $("fructose");
   box.hidden = !list.length;
   if (!list.length) return;
+  const a = assessDay(foods, own);
   box.dataset.level = a.level;
   $("fx-badge").textContent = FX_ICON[a.level] || "";
   $("fx-title").textContent = a.title;
   $("fx-text").textContent = a.text;
-  $("fx-items").replaceChildren(...a.items.map(({ entry, hits }) => {
+
+  $("fx-items").replaceChildren(...a.meals.map((m) => {
     const li = document.createElement("li");
     const head = document.createElement("strong");
-    head.textContent = `${entry.time || mealOf(entry.meal).name} · ${entry.text}`;
+    head.textContent = `${m.entry.time || mealOf(m.entry.meal).name} · ${m.entry.text}`;
     li.append(head);
-    for (const h of hits) {
-      const p = document.createElement("p");
-      p.dataset.level = h.level;
-      const tag = document.createElement("span");
-      tag.className = "fx-tag";
-      tag.textContent = h.factor;
-      p.append(tag, " ", h.why);
-      li.append(p);
-    }
+    if (m.stacked) li.append(fxLine("middel", "Stabling", "Flere kilder i samme måltid lægger sig oven i hinanden."));
+    for (const h of m.hits) li.append(fxLine(h.level, h.factor, h.why + (h.portion ? ` (${h.portion})` : "")));
+    for (const h of m.small) li.append(fxLine("lav", h.factor, `${cap(h.word)} i lille portion – går ofte fint.`));
+    return li;
+  }));
+
+  const safe = $("fx-safe");
+  safe.hidden = !a.safe.length;
+  safe.textContent = a.safe.length ? `Fruktose-venligt: ${a.safe.join(", ")}` : "";
+
+  const sym = $("fx-symptoms");
+  sym.hidden = !symptoms.length;
+  sym.textContent = symptoms.length
+    ? `Mave: ${symptoms.map((e) => `${e.time ? e.time + " " : ""}${sevName(e.sev).toLowerCase()} – ${e.text}`).join("; ")}`
+    : "";
+
+  renderPatterns();
+}
+
+function fxLine(level, factor, why) {
+  const p = document.createElement("p");
+  p.dataset.level = level;
+  const tag = document.createElement("span");
+  tag.className = "fx-tag";
+  tag.textContent = factor;
+  p.append(tag, " ", why);
+  return p;
+}
+
+function renderPatterns() {
+  const p = patterns(entries, day, own);
+  const sum = $("fx-pat-sum");
+  const list = $("fx-pat-list");
+  if (!p.symptomCount) {
+    sum.textContent = "Ingen mavesymptomer noteret de sidste 30 dage. Vælg \"Mave\" når maven driller – så kan appen se, hvilke fødevarer der går forud.";
+    list.replaceChildren();
+    return;
+  }
+  sum.textContent = `Mavesymptomer på ${p.symptomDays} af ${p.loggedDays} dage med registreringer. ` +
+    "Viser hvor tit en fødevare blev fulgt af symptomer inden for et døgn.";
+  const rows = p.list.filter((s) => s.eaten >= 1).slice(0, 8);
+  list.replaceChildren(...rows.map((s) => {
+    const li = document.createElement("li");
+    const name = document.createElement("span");
+    name.textContent = cap(s.word);
+    const bar = document.createElement("span");
+    bar.className = "bar";
+    const fill = document.createElement("i");
+    fill.style.width = `${Math.round(s.rate * 100)}%`;
+    bar.append(fill);
+    const num = document.createElement("span");
+    num.className = "num";
+    num.textContent = `${s.followed}/${s.eaten}`;
+    li.append(name, bar, num);
+    li.title = `${s.followed} af ${s.eaten} gange fulgt af mavesymptomer`;
+    return li;
+  }));
+  if (!rows.length) {
+    const li = document.createElement("li");
+    li.className = "muted";
+    li.textContent = "Ingen af dine fruktose-flaggede fødevarer går forud for symptomerne endnu.";
+    list.append(li);
+  }
+}
+
+// ---------- own foods (settings stored in Home Assistant) ----------
+async function saveOwn(next) {
+  own = next; renderOwn(); render();
+  const description = JSON.stringify({ foods: own });
+  try {
+    if (settingsItem) await callTodo("update_item", { item: settingsItem.uid, description });
+    else await callTodo("add_item", { item: SETTINGS_SUMMARY, description });
+  } catch (err) { fail(err); }
+}
+
+function renderOwn() {
+  const label = { høj: "Tåler ikke", middel: "Tåler lidt", ok: "Tåler fint" };
+  el.ownList.replaceChildren(...own.map((o, i) => {
+    const li = document.createElement("li");
+    li.dataset.level = o.level;
+    const w = document.createElement("span");
+    w.textContent = o.word;
+    const l = document.createElement("small");
+    l.textContent = label[o.level] || o.level;
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "icon-btn";
+    del.setAttribute("aria-label", `Fjern ${o.word}`);
+    del.textContent = "✕";
+    del.addEventListener("click", () => saveOwn(own.filter((_, k) => k !== i)));
+    li.append(w, l, del);
     return li;
   }));
 }
+
+el.ownForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const word = el.ownWord.value.trim().toLowerCase();
+  if (!word) return;
+  const next = own.filter((o) => o.word !== word);
+  next.push({ word, level: el.ownLevel.value });
+  el.ownWord.value = "";
+  saveOwn(next);
+});
 
 function entryRow(e) {
   const li = document.createElement("li");
@@ -347,7 +472,8 @@ function entryRow(e) {
   const tag = document.createElement("span");
   tag.className = "meal";
   tag.style.setProperty("--c", m.color);
-  tag.textContent = m.name;
+  tag.textContent = e.meal === "mave" ? `${m.name} · ${sevName(e.sev).toLowerCase()}` : m.name;
+  if (e.meal === "mave") li.className = `symptom sev-${e.sev}`;
   const text = document.createElement("p");
   text.textContent = e.text;
   body.append(tag, text);

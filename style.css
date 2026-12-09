@@ -175,3 +175,39 @@ textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-
 .fx-items p[data-level="høj"] { --fx: #d9402a; }
 .fx-items p[data-level="middel"] { --fx: #e9a42b; }
 .fx-foot { margin: 10px 0 0; font-size: .8rem; color: var(--muted); }
+
+/* stomach symptoms */
+.sev-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; padding: 8px 14px; font-size: .9rem; background: var(--surface); }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: #7a5cc0; color: #fff; }
+.timeline li.symptom p:first-of-type { color: #7a5cc0; font-weight: 600; }
+.timeline li.sev-kraftig time { color: #7a5cc0; }
+
+.fx-safe, .fx-symptoms { margin: 10px 0 0; font-size: .9rem; padding-top: 10px; border-top: 1px solid var(--line); }
+.fx-safe { color: #3a8a50; }
+.fx-symptoms { color: #7a5cc0; }
+.fx-items p[data-level="lav"] { --fx: #3a8a50; color: var(--muted); }
+
+.fx-patterns { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+.fx-patterns summary { cursor: pointer; font-weight: 600; font-size: .95rem; padding: 6px 0; }
+.fx-pat-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.fx-pat-list li { display: grid; grid-template-columns: minmax(0, 7.5em) minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 5px 0; font-size: .9rem; }
+.fx-pat-list li.muted { display: block; }
+.fx-pat-list li > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-pat-list .bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.fx-pat-list .bar i { display: block; height: 100%; background: #7a5cc0; border-radius: 4px; }
+.fx-pat-list .num { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+
+/* own foods */
+.sub-head { font-size: 1rem; margin: 22px 0 4px; }
+.own-form { display: grid; grid-template-columns: minmax(0, 1fr) auto 52px; gap: 6px; margin-top: 10px; }
+.own-form select { width: auto; }
+.own-form button { padding: 0; font-size: 1.3rem; }
+.own-list { list-style: none; margin: 8px 0 0; padding: 0; max-height: 40vh; overflow: auto; }
+.own-list li { display: flex; align-items: center; gap: 8px; padding: 4px 0 4px 10px; border-left: 4px solid #3a8a50; margin-top: 6px; }
+.own-list li[data-level="høj"] { border-color: #d9402a; }
+.own-list li[data-level="middel"] { border-color: #e9a42b; }
+.own-list li span { flex: 1; overflow-wrap: anywhere; }
+.own-list small { color: var(--muted); }
