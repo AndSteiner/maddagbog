@@ -17,6 +17,8 @@ const RULES = [
   { w: ["vandmelon"], level: "høj", f: "Fri fruktose", why: "Vandmelon har meget fri fruktose." },
   { w: ["kirsebær"], not: ["kirsebærtomat"], level: "høj", f: "Fruktose + sorbitol", why: "Kirsebær har både fri fruktose og sorbitol." },
   { w: ["figen", "figner"], level: "høj", f: "Fri fruktose", why: "Figner har meget fri fruktose." },
+  { w: ["ronsin"], level: "høj", f: "Fruktose + sorbitol", why: "Ronsin indeholder 21,7 % æblejuice fra koncentrat." },
+  { w: ["refreshingly light", "light tonic", "lys tonic"], level: "høj", f: "Fri fruktose", why: "Fever-Tree Refreshingly Light er sødet med ren fruktose." },
   { w: ["most"], exact: true, level: "høj", f: "Fruktose + sorbitol", why: "Most er som regel lavet af æbler." },
   { w: ["guava"], level: "middel", f: "Fri fruktose", why: "Guava kan give fri fruktose i større portioner." },
   // ---------- fruit: sorbitol ----------
@@ -62,7 +64,7 @@ const SAFE = [
   "ost", "mælk", "yoghurt", "skyr", "smør", "fløde",
   "banan", "appelsin", "mandarin", "clementin", "kiwi", "jordbær", "blåbær", "hindbær", "ananas", "citron", "lime", "druer", "papaya",
   "gulerod", "gulerødder", "agurk", "tomat", "salat", "spinat", "kål", "squash", "aubergine", "broccoli", "bønnespirer",
-  "kaffe", "te", "vand", "øl",
+  "kaffe", "te", "vand", "øl", "whissin", "tanqueray", "tonic",
 ];
 
 const LETTER = "a-zæøåäöüé";

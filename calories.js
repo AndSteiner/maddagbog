@@ -72,6 +72,10 @@ const PORTIONS = [
   P("Tuborg Classic 0.0 (blå ring)", "33 cl", 69, "drik", "blåring classicnulnul", { per100: 21, bottle: 330, glass: 330 }),
   P("Sodavand", "33 cl", 140, "drik", "sodavand cola", { per100: 42, bottle: 500, glass: 330 }),
   P("Juice", "25 cl", 110, "drik", "juice", { per100: 44, bottle: 1000, glass: 250 }),
+  P("Whissin (fortyndet 1+3)", "50 ml + vand", 37, "drik", "whissin", { per100: 74, glass: 50 }),
+  P("Ronsin (fortyndet 1+2)", "67 ml + vand", 35, "drik", "ronsin", { per100: 52, glass: 67 }),
+  P("Tanqueray 0.0", "50 ml", 6, "drik", "tanqueray", { per100: 12, glass: 50 }),
+  P("Tonic", "200 ml", 60, "drik", "tonic", { per100: 30, bottle: 200, glass: 200 }),
   P("Kombucha", "33 cl", 53, "drik", "kombucha", { per100: 16, bottle: 750, glass: 250 }),
 ];
 
