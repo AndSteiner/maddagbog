@@ -69,6 +69,7 @@ const PORTIONS = [
   P("Mælk", "1 glas", 115, "drik", "mælk", { per100: 46, glass: 250 }),
   P("Øl", "33 cl", 140, "drik", "øl pilsner fadøl", { per100: 42, bottle: 330, glass: 330 }),
   P("Alkoholfri øl", "33 cl", 70, "drik", "alkoholfri alkofri", { per100: 21, bottle: 330, glass: 330, before: ["øl"] }),
+  P("Tuborg Classic 0.0 (blå ring)", "33 cl", 69, "drik", "blåring classicnulnul", { per100: 21, bottle: 330, glass: 330 }),
   P("Sodavand", "33 cl", 140, "drik", "sodavand cola", { per100: 42, bottle: 500, glass: 330 }),
   P("Juice", "25 cl", 110, "drik", "juice", { per100: 44, bottle: 1000, glass: 250 }),
   P("Kombucha", "33 cl", 53, "drik", "kombucha", { per100: 16, bottle: 750, glass: 250 }),
@@ -154,7 +155,8 @@ function kcalFor(item, q) {
 // quantity ("2x750ml kander") belongs to the item before it. When the text names
 // a dish, single ingredients are taken to be part of it and not counted again.
 export function estimateKcal(text) {
-  const raw = norm(text).replace(/fried\s+rice/g, "friedrice").replace(/stegte\s+ris/g, "stegteris").replace(/\(([^)]*)\)/g, " , $1 ");
+  const raw = norm(text).replace(/fried\s+rice/g, "friedrice").replace(/stegte\s+ris/g, "stegteris")
+    .replace(/bl[åa]\s*ring/g, "blåring").replace(/classic\s*0[.,]?0/g, "classicnulnul").replace(/\(([^)]*)\)/g, " , $1 ");
   const chunks = raw.split(/,|\+|\n|;|\bog\b|\bmed\b/).map((c) => c.trim()).filter(Boolean);
   const found = [];
   for (const c of chunks) {
