@@ -15,7 +15,7 @@ import {
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
 import { assessDay, patterns } from "./fructose.js";
-import { builtinMatches, searchProducts, fmtKcal } from "./calories.js";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js";
 import {
   MEALS, SEVERITIES, SETTINGS_SUMMARY, mealOf, sevName, parseItem, toServiceData, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
@@ -52,7 +52,7 @@ const el = {
   quickNewCancel: $("quick-new-cancel"), quickNewSize: $("quick-new-size"), quickTotal: $("quick-total"),
   quickEdit: $("quick-edit"), quickEditor: $("quick-editor"), quickEditList: $("quick-edit-list"),
   quickEditDone: $("quick-edit-done"), quickNewKcal: $("quick-new-kcal"),
-  kcal: $("kcal"), kcalRow: $("kcal-row"), kcalFind: $("kcal-find"), kcalPanel: $("kcal-panel"),
+  kcal: $("kcal"), kcalHint: $("kcal-hint"), kcalRow: $("kcal-row"), kcalFind: $("kcal-find"), kcalPanel: $("kcal-panel"),
   kcalGo: $("kcal-go"), kcalQ: $("kcal-q"), kcalStatus: $("kcal-status"),
   kcalResults: $("kcal-results"), kcalClose: $("kcal-close"),
   toast: $("toast"), toastMsg: $("toast-msg"), toastUndo: $("toast-undo"),
@@ -271,6 +271,7 @@ function renderMeals() {
   }));
   document.querySelector('label[for="what"]').textContent = isSymptom ? "Hvordan har maven det?" : "Hvad spiste eller drak du?";
   el.what.placeholder = isSymptom ? "F.eks. oppustet, ondt, luft i maven" : "F.eks. havregryn med blåbær og kaffe";
+  updateKcalHint();
 }
 
 function resetForm() {
@@ -280,6 +281,7 @@ function resetForm() {
   el.note.value = "";
   el.kcal.value = "";
   el.kcalPanel.hidden = true;
+  updateKcalHint();
   el.time.value = day === ymd(new Date()) ? nowHM() : "";
   el.save.textContent = "Gem";
   el.cancelEdit.hidden = true;
@@ -294,6 +296,7 @@ function startEdit(entry) {
   el.what.value = entry.text;
   el.note.value = entry.note;
   el.kcal.value = entry.kcal ?? "";
+  updateKcalHint();
   el.save.textContent = "Gem ændring";
   el.cancelEdit.hidden = false;
   el.form.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -311,6 +314,16 @@ el.form.addEventListener("submit", (e) => {
   if (editing) updateEntry(editing, entry); else addEntry(entry);
   resetForm();
 });
+// Live calorie estimate while typing: shown as the field's placeholder.
+function updateKcalHint() {
+  const est = meal === "mave" ? null : kcalOf({ text: el.what.value, meal, kcal: null });
+  el.kcal.placeholder = est ? `ca. ${est.kcal}` : "–";
+  el.kcalHint.textContent = est && !el.kcal.value
+    ? `Udfyldes automatisk: ${est.parts.map((p) => `${p.name} ${p.kcal}`).join(" + ")}`
+    : "";
+}
+el.what.addEventListener("input", updateKcalHint);
+el.kcal.addEventListener("input", updateKcalHint);
 el.what.addEventListener("keydown", (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key === "Enter") el.form.requestSubmit();
 });
@@ -354,10 +367,11 @@ function render() {
 
   // Timeline for the day
   const list = sortEntries(entries.filter((e) => e.date === day));
-  const kcalDay = list.reduce((s, e) => s + (e.kcal || 0), 0);
-  const withKcal = list.filter((e) => e.kcal != null).length;
+  const kc = list.map(kcalOf).filter(Boolean);
+  const kcalDay = kc.reduce((s, k) => s + k.kcal, 0);
+  const anyEst = kc.some((k) => k.est);
   el.count.textContent = list.length
-    ? `${list.length} ${list.length === 1 ? "registrering" : "registreringer"}${withKcal ? ` · ${fmtKcal(kcalDay)}` : ""}`
+    ? `${list.length} ${list.length === 1 ? "registrering" : "registreringer"}${kc.length ? ` · ${anyEst ? "ca. " : ""}${fmtKcal(kcalDay)}` : ""}`
     : "Dagens måltider";
   el.copyDay.hidden = !list.length;
   el.empty.hidden = list.length > 0;
@@ -507,10 +521,12 @@ function entryRow(e) {
   const text = document.createElement("p");
   text.textContent = e.text;
   body.append(tag, text);
-  if (e.kcal != null) {
+  const kc = kcalOf(e);
+  if (kc) {
     const k = document.createElement("p");
     k.className = "kcal";
-    k.textContent = fmtKcal(e.kcal);
+    k.textContent = kc.est ? `ca. ${fmtKcal(kc.kcal)}` : fmtKcal(kc.kcal);
+    if (kc.est) k.title = `Skøn: ${kc.parts.map((p) => `${p.name} ${p.kcal}`).join(", ")}`;
     body.append(k);
   }
   if (e.note) {
@@ -541,7 +557,7 @@ el.today.addEventListener("click", () => goDay(ymd(new Date())));
 
 el.copyDay.addEventListener("click", async () => {
   const list = sortEntries(entries.filter((e) => e.date === day));
-  try { await navigator.clipboard.writeText(dayText(cap(fLong.format(parseYmd(day))), list)); toast("Kopieret"); }
+  try { await navigator.clipboard.writeText(dayText(cap(fLong.format(parseYmd(day))), list.map((e) => ({ ...e, kcal: kcalOf(e)?.kcal ?? null })))); toast("Kopieret"); }
   catch { toast("Kunne ikke kopiere"); }
 });
 
@@ -584,6 +600,23 @@ el.toastUndo.addEventListener("click", () => {
   el.toast.hidden = true;
   if (fn) fn();
 });
+
+// ---------- calories ----------
+// Typed kcal wins. Otherwise: a quick drink with known kcal (scaled by volume),
+// else the automatic estimate from the text. Returns { kcal, est, parts } or null.
+function kcalOf(e) {
+  if (e.meal === "mave") return null;
+  if (e.kcal != null) return { kcal: e.kcal, est: false, parts: [] };
+  const text = e.text || "";
+  const d = drinks.find((x) => x.kcal != null && isDrink(text, x.name));
+  if (d) {
+    const ml = volumeOf(text);
+    const k = d.ml && ml ? (d.kcal * ml) / d.ml : d.kcal;
+    return { kcal: Math.round(k), est: true, parts: [{ name: d.name, kcal: Math.round(k) }] };
+  }
+  const est = estimateKcal(text);
+  return est ? { kcal: est.kcal, est: true, parts: est.parts } : null;
+}
 
 // ---------- calorie lookup ----------
 function openKcal() {
@@ -640,6 +673,7 @@ function showKcalResults(results, status) {
       const k = isProduct ? (r.kcal100 * a) / 100 : r.kcal * a;
       const cur = parseFloat(el.kcal.value) || 0;
       el.kcal.value = Math.round(cur + k);
+      updateKcalHint();
       el.kcalStatus.textContent = `+${Math.round(k)} kcal – i alt ${fmtKcal(cur + k)}`;
     });
     li.append(info, amtWrap, add);
@@ -707,6 +741,7 @@ async function quickAdd(d, btn) {
   const date = day;
   const text = drinkText(d);
   const entry = { text, meal: "drikke", time: date === ymd(new Date()) ? nowHM() : "", note: "", date, kcal: d.kcal ?? null };
+  // No kcal set for this drink: leave it to the automatic estimate.
   btn?.classList.add("pop");
   setTimeout(() => btn?.classList.remove("pop"), 250);
   try {

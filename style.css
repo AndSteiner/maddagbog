@@ -265,3 +265,7 @@ textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-
 .quick-new #quick-new-name { grid-column: 1 / -1; }
 .quick-new button { grid-row: 3; }
 .kcal-results .size-field input { padding-left: 8px; padding-right: 30px; }
+.kcal-hint { margin: -4px 0 10px; font-size: .85rem; color: var(--muted); }
+.kcal-hint:empty { display: none; }
+.kcal-row input::placeholder { color: var(--muted); opacity: .9; }
+.section-head .link-btn { white-space: nowrap; flex: none; }

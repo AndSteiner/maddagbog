@@ -7,7 +7,7 @@ diary lives in **Home Assistant** as a to-do list (`todo.maddagbog`, from the
 ## Features
 
 - **Drikke** quick buttons: one tap adds a drink with the current time, e.g. "Kaffe (250 ml)", and shows today's count and total volume. "Ret" lets you rename, set the size, reorder or delete drink types; "＋ Ny" adds one
-- **Kalorier**: optional kcal per entry, with the day's total. "Find kcal" suggests typical portions (rough estimates) and searches packaged products in [Open Food Facts](https://world.openfoodfacts.org) (free, no key); tap + to add, several can be added together. Quick drinks can have a fixed kcal per serving
+- **Kalorier**: filled in automatically. The app estimates kcal from what you wrote (typical portions, quantities like "en skive", "2x750ml", "2/3 flaske", Danish compounds like "grydebrød") and shows it as "ca. 450 kcal", also for older entries. Type a number to override. "Find kcal" adds typical portions or searches packaged products in [Open Food Facts](https://world.openfoodfacts.org). Quick drinks can have a fixed kcal per serving
 - Log what you ate or drank, with meal type (Morgenmad, Frokost, Aftensmad, Snack, Drikke), time and an optional note
 - Day view as a timeline, with a week strip showing how many entries each day has
 - Edit or delete entries, with undo after delete

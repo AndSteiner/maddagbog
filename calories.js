@@ -1,77 +1,180 @@
 // Calorie lookup: a built-in list of typical portions (rough estimates) and
 // Open Food Facts for packaged products (free, no key, 10 searches/minute).
 
-// [name, portion description, kcal per portion, search words]
+// Typical portions (rough estimates).
+// type: "ret" (a whole dish), "del" (an ingredient/side) or "drik".
+// keys: words that identify it; a text word matches if it equals a key, starts with
+//   it, or ends with it (Danish compounds: "grydebrød" → brød, "peberspegepølse" → spegepølse).
+// count: pieces in the portion (so "12 stk sushi" = 1.5 portions).
+// per100: kcal per 100 ml for drinks; bottle: ml in a bottle.
+const P = (name, portion, kcal, type, keys, extra = {}) => ({ name, portion, kcal, type, keys: keys.split(" "), ...extra });
 const PORTIONS = [
-  ["Pokebowl", "1 bowl", 600, "poke pokebowl bowl"],
-  ["Sushi", "8 stk", 350, "sushi maki nigiri"],
-  ["Dumplings", "6 stk", 300, "dumplings gyoza dumpling"],
-  ["Arancini", "1 stk", 200, "arancini risbolle"],
-  ["Forårsrulle", "1 stk", 150, "forårsrulle springroll spring"],
-  ["Ramen", "1 skål", 600, "ramen nudelsuppe"],
-  ["Pad thai", "1 portion", 650, "pad thai nudler wok"],
-  ["Curry med ris", "1 portion", 650, "curry karry"],
-  ["Burger", "1 stk", 550, "burger"],
-  ["Pommes frites", "1 portion", 400, "pommes frites fritter"],
-  ["Pizza", "1 hel", 900, "pizza"],
-  ["Pizzastykke", "1 stk", 280, "pizza slice stykke"],
-  ["Pasta med kødsovs", "1 portion", 650, "pasta spaghetti kødsovs bolognese"],
-  ["Lasagne", "1 portion", 600, "lasagne"],
-  ["Kylling med ris", "1 portion", 550, "kylling ris"],
-  ["Frikadeller", "2 stk", 300, "frikadeller frikadelle"],
-  ["Pølse i brød", "1 stk", 350, "pølse hotdog"],
-  ["Salat med dressing", "1 stor", 400, "salat"],
-  ["Sandwich", "1 stk", 450, "sandwich"],
-  ["Wrap", "1 stk", 450, "wrap"],
-  ["Smørrebrød", "1 stk", 250, "smørrebrød stykke"],
-  ["Rugbrød", "1 skive", 100, "rugbrød"],
-  ["Brød / bolle", "1 stk", 160, "brød bolle franskbrød toast"],
-  ["Havregryn med mælk", "1 portion", 300, "havregryn grød"],
-  ["Yoghurt / skyr", "200 g", 130, "yoghurt skyr"],
-  ["Æg", "1 stk", 75, "æg"],
-  ["Ost", "1 skive", 70, "ost"],
-  ["Laks", "150 g", 300, "laks"],
-  ["Kyllingebryst", "150 g", 250, "kylling kyllingebryst"],
-  ["Bøf", "200 g", 400, "bøf oksekød steak"],
-  ["Ris, kogte", "200 g", 260, "ris"],
-  ["Pasta, kogt", "200 g", 300, "pasta"],
-  ["Kartofler", "200 g", 160, "kartofler kartoffel"],
-  ["Banan", "1 stk", 100, "banan"],
-  ["Appelsin", "1 stk", 60, "appelsin"],
-  ["Kiwi", "1 stk", 45, "kiwi"],
-  ["Blåbær", "100 g", 55, "blåbær bær"],
-  ["Nødder", "30 g", 180, "nødder mandler cashew"],
-  ["Chips", "50 g", 270, "chips"],
-  ["Chokolade", "25 g", 135, "chokolade"],
-  ["Kage", "1 stk", 300, "kage"],
-  ["Is", "1 kugle", 120, "is softice"],
-  ["Kaffe, sort", "1 kop", 2, "kaffe"],
-  ["Café latte", "300 ml", 150, "latte kaffe"],
-  ["Cappuccino", "1 kop", 110, "cappuccino kaffe"],
-  ["Te", "1 kop", 2, "te"],
-  ["Vand", "1 glas", 0, "vand"],
-  ["Øl", "33 cl", 140, "øl"],
-  ["Alkoholfri øl", "33 cl", 70, "øl alkoholfri alkofri"],
-  ["Sodavand", "33 cl", 140, "sodavand cola"],
-  ["Juice", "25 cl", 110, "juice"],
-  ["Kombucha", "33 cl", 55, "kombucha"],
+  // dishes
+  P("Pokebowl", "1 bowl", 600, "ret", "pokebowl poke bowl"),
+  P("Sushi", "8 stk", 350, "ret", "sushi maki nigiri", { count: 8 }),
+  P("Dumplings", "6 stk", 300, "ret", "dumplings dumpling gyoza", { count: 6 }),
+  P("Arancini", "1 stk", 200, "ret", "arancini risbolle risboller", { count: 1 }),
+  P("Ristrekant", "1 stk", 180, "ret", "ristrekant ristrekanter onigiri", { count: 1 }),
+  P("Asiatiske æbleskiver / takoyaki", "6 stk", 300, "ret", "æbleskiver æbleskive takoyaki", { count: 6 }),
+  P("Forårsrulle", "1 stk", 150, "ret", "forårsrulle forårsruller springroll", { count: 1 }),
+  P("Ramen", "1 skål", 600, "ret", "ramen nudelsuppe"),
+  P("Pad thai", "1 portion", 650, "ret", "padthai pad thai"),
+  P("Wokret", "1 portion", 600, "ret", "wok wokret"),
+  P("Curry med ris", "1 portion", 650, "ret", "curry karry"),
+  P("Burger", "1 stk", 550, "ret", "burger", { count: 1 }),
+  P("Pizza", "1 hel", 900, "ret", "pizza"),
+  P("Pizzastykke", "1 stk", 280, "ret", "pizzastykke slice"),
+  P("Pasta med kødsovs", "1 portion", 650, "ret", "kødsovs bolognese spaghetti"),
+  P("Lasagne", "1 portion", 600, "ret", "lasagne"),
+  P("Frikadeller", "2 stk", 300, "ret", "frikadeller frikadelle", { count: 2 }),
+  P("Pølse i brød", "1 stk", 350, "ret", "hotdog pølsebrød", { count: 1 }),
+  P("Sandwich", "1 stk", 450, "ret", "sandwich", { count: 1 }),
+  P("Wrap", "1 stk", 450, "ret", "wrap", { count: 1 }),
+  P("Smørrebrød", "1 stk", 250, "ret", "smørrebrød", { count: 1 }),
+  P("Salat med dressing", "1 stor", 400, "ret", "salatbowl salatskål"),
+  P("Havregryn med mælk", "1 portion", 300, "ret", "havregryn grød havregrød"),
+  P("Pommes frites", "1 portion", 400, "ret", "pommes fritter"),
+  // ingredients / sides
+  P("Brød", "1 skive", 100, "del", "brød grydebrød surdejsbrød franskbrød toast skive", { count: 1 }),
+  P("Rugbrød", "1 skive", 100, "del", "rugbrød", { count: 1 }),
+  P("Bolle", "1 stk", 180, "del", "bolle boller", { count: 1 }),
+  P("Pålæg (pølse)", "til 1 skive", 60, "del", "spegepølse salami rullepølse pålæg"),
+  P("Ost", "1 skive", 70, "del", "ost", { count: 1 }),
+  P("Æg", "1 stk", 75, "del", "æg", { count: 1 }),
+  P("Yoghurt / skyr", "200 g", 130, "del", "yoghurt skyr"),
+  P("Laks", "150 g", 300, "del", "laks"),
+  P("Tun", "100 g", 130, "del", "tun tuna"),
+  P("Kylling", "150 g", 250, "del", "kylling kyllingebryst"),
+  P("Bøf", "200 g", 400, "del", "bøf steak oksekød"),
+  P("Ris", "200 g", 260, "del", "ris"),
+  P("Pasta", "200 g", 300, "del", "pasta nudler"),
+  P("Kartofler", "200 g", 160, "del", "kartofler kartoffel"),
+  P("Avocado", "1/2 stk", 120, "del", "avocado"),
+  P("Banan", "1 stk", 100, "del", "banan", { count: 1 }),
+  P("Appelsin", "1 stk", 60, "del", "appelsin", { count: 1 }),
+  P("Kiwi", "1 stk", 45, "del", "kiwi", { count: 1 }),
+  P("Bær", "100 g", 50, "del", "blåbær hindbær jordbær bær"),
+  P("Nødder", "30 g", 180, "del", "nødder mandler cashew"),
+  P("Chips", "50 g", 270, "del", "chips"),
+  P("Chokolade", "25 g", 135, "del", "chokolade"),
+  P("Kage", "1 stk", 300, "del", "kage kager", { count: 1 }),
+  P("Is", "1 kugle", 120, "del", "is", { count: 1 }),
+  // drinks (kcal per portion; per100 used when a volume is given)
+  P("Kaffe, sort", "1 kop (200 ml)", 2, "drik", "kaffe", { per100: 1, glass: 200 }),
+  P("Café latte", "300 ml", 150, "drik", "latte", { per100: 50, glass: 300 }),
+  P("Cappuccino", "1 kop", 110, "drik", "cappuccino", { per100: 50, glass: 220 }),
+  P("Te", "1 kop", 2, "drik", "te", { per100: 1, glass: 250 }),
+  P("Vand", "1 glas", 0, "drik", "vand danskvand", { per100: 0, glass: 250 }),
+  P("Mælk", "1 glas", 115, "drik", "mælk", { per100: 46, glass: 250 }),
+  P("Øl", "33 cl", 140, "drik", "øl pilsner fadøl", { per100: 42, bottle: 330, glass: 330 }),
+  P("Alkoholfri øl", "33 cl", 70, "drik", "alkoholfri alkofri", { per100: 21, bottle: 330, glass: 330, before: ["øl"] }),
+  P("Sodavand", "33 cl", 140, "drik", "sodavand cola", { per100: 42, bottle: 500, glass: 330 }),
+  P("Juice", "25 cl", 110, "drik", "juice", { per100: 44, bottle: 1000, glass: 250 }),
+  P("Kombucha", "33 cl", 53, "drik", "kombucha", { per100: 16, bottle: 750, glass: 250 }),
 ];
 
 const norm = (s) => (s || "").toLowerCase();
+const WORD = /[a-zæøåäöüé]+/g;
 
-// Built-in matches: any word of the text that matches the start of a search word.
+// How well a text word matches an item (0 = no match). Longer key = better.
+function wordScore(word, item) {
+  let best = 0;
+  for (const k of item.keys) {
+    if (k.length < 2) continue;
+    if (word === k) best = Math.max(best, k.length + 10);
+    else if (k.length >= 3 && (word.endsWith(k) || (k.length >= 4 && word.startsWith(k)))) best = Math.max(best, k.length);
+  }
+  return best;
+}
+
+// Best item for a piece of text.
+function bestItem(text) {
+  const words = norm(text).match(WORD) || [];
+  let best = null, bestScore = 0;
+  for (const item of PORTIONS) {
+    let sc = 0;
+    for (const w of words) sc = Math.max(sc, wordScore(w, item));
+    if (sc > bestScore) { best = item; bestScore = sc; }
+  }
+  return best;
+}
+
+// Built-in matches for the "Find kcal" panel.
 export function builtinMatches(text) {
-  const words = norm(text).split(/[^a-zæøåäöüé]+/).filter((w) => w.length >= 2);
+  const words = norm(text).match(WORD) || [];
   if (!words.length) return [];
   return PORTIONS
-    .map(([name, portion, kcal, keys]) => {
-      const k = keys.split(" ");
-      const score = words.filter((w) => k.some((x) => x === w || (w.length >= 4 && x.startsWith(w)) || (x.length >= 4 && w.startsWith(x)))).length;
-      return { source: "skøn", name, portion, kcal, unit: "portion", score };
-    })
+    .map((it) => ({ it, score: Math.max(0, ...words.map((w) => wordScore(w, it))) }))
     .filter((r) => r.score > 0)
     .sort((a, b) => b.score - a.score)
-    .slice(0, 6);
+    .slice(0, 6)
+    .map(({ it }) => ({ source: "skøn", name: it.name, portion: it.portion, kcal: it.kcal, unit: "portion" }));
+}
+
+// ---------- automatic estimate ----------
+const NUM_WORDS = { en: 1, et: 1, én: 1, to: 2, tre: 3, fire: 4, fem: 5, seks: 6, halv: 0.5, halvanden: 1.5 };
+
+// Quantity found in a piece of text: { n, ml, fraction }
+function quantity(text) {
+  const t = norm(text);
+  const q = {};
+  const vol = t.match(/(?:(\d+)\s*[x×]\s*)?(\d+(?:[.,]\d+)?)\s*(ml|cl|dl|l)(?![a-zæøå])/);
+  if (vol) q.ml = parseFloat(vol[2].replace(",", ".")) * { ml: 1, cl: 10, dl: 100, l: 1000 }[vol[3]] * (vol[1] ? +vol[1] : 1);
+  const frac = t.match(/(\d+)\s*\/\s*(\d+)/);
+  if (frac && +frac[2]) q.fraction = +frac[1] / +frac[2];
+  if (/\bflaske|\bflasker/.test(t)) q.bottle = true;
+  if (/\bglas\b/.test(t)) q.glass = true;
+  const times = t.match(/(\d+(?:[.,]\d+)?)\s*(?:[x×]|stk|stykker|skiver|skive|kugler|kopper|kop|glas|flasker|flaske)(?![a-zæøå])/);
+  const lead = t.match(/(?:^|[^a-zæøå\d/])(\d+(?:[.,]\d+)?)\s+[a-zæøå]/);
+  if (times && !(vol && times.index === vol.index)) q.n = parseFloat(times[1].replace(",", "."));
+  else if (!vol && !frac && lead) q.n = parseFloat(lead[1].replace(",", "."));
+  else {
+    const w = (t.match(WORD) || []).find((x) => x in NUM_WORDS);
+    if (w && !q.fraction) q.n = NUM_WORDS[w];
+  }
+  return q;
+}
+
+function kcalFor(item, q) {
+  if (item.per100 != null) {
+    let ml = q.ml;
+    if (ml == null && q.bottle && item.bottle) ml = item.bottle * (q.fraction ?? q.n ?? 1);
+    if (ml == null && q.glass && item.glass) ml = item.glass * (q.n ?? 1);
+    if (ml != null) return (item.per100 * ml) / 100;
+    return item.kcal * (q.fraction ?? q.n ?? 1);
+  }
+  let mult = q.fraction ?? 1;
+  if (q.n != null) mult = item.count ? q.n / item.count : q.n;
+  return item.kcal * mult;
+}
+
+// Estimate kcal for an entry text. Returns { kcal, parts: [{ name, kcal }] } or null.
+// Parts are split on commas, "og", "med", "+" and new lines. A part with only a
+// quantity ("2x750ml kander") belongs to the item before it. When the text names
+// a dish, single ingredients are taken to be part of it and not counted again.
+export function estimateKcal(text) {
+  const raw = norm(text).replace(/\(([^)]*)\)/g, " , $1 ");
+  const chunks = raw.split(/,|\+|\n|;|\bog\b|\bmed\b/).map((c) => c.trim()).filter(Boolean);
+  const found = [];
+  for (const c of chunks) {
+    const item = bestItem(c);
+    const q = quantity(c);
+    if (item) found.push({ item, q });
+    else if (found.length && Object.keys(q).length) Object.assign(found[found.length - 1].q, q);
+  }
+  if (!found.length) return null;
+  const hasDish = found.some((f) => f.item.type === "ret");
+  const counted = found.filter((f) => !(hasDish && f.item.type === "del"));
+  // Same item named twice in one text: count it once.
+  const seen = new Set();
+  const parts = [];
+  for (const f of counted) {
+    if (seen.has(f.item)) continue;
+    seen.add(f.item);
+    parts.push({ name: f.item.name, kcal: Math.round(kcalFor(f.item, f.q)) });
+  }
+  const kcal = parts.reduce((s, p) => s + p.kcal, 0);
+  return { kcal, parts };
 }
 
 // Open Food Facts product search. Returns [{ source, name, brand, kcal100, serving, unit }]
