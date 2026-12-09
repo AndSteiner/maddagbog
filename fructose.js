@@ -64,7 +64,7 @@ const SAFE = [
   "ost", "mælk", "yoghurt", "skyr", "smør", "fløde",
   "banan", "appelsin", "mandarin", "clementin", "kiwi", "jordbær", "blåbær", "hindbær", "ananas", "citron", "lime", "druer", "papaya",
   "gulerod", "gulerødder", "agurk", "tomat", "salat", "spinat", "kål", "squash", "aubergine", "broccoli", "bønnespirer",
-  "kaffe", "te", "vand", "øl", "whissin", "tanqueray", "tonic", "leffe",
+  "kaffe", "te", "vand", "øl", "whissin", "tanqueray", "tonic", "leffe", "warsteiner",
 ];
 
 const LETTER = "a-zæøåäöüé";

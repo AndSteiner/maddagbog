@@ -1,6 +1,6 @@
 // Caches the app shell so it opens instantly (and installs as an app).
 // The diary itself always comes live from Home Assistant.
-const CACHE = "maddagbog-v13";
+const CACHE = "maddagbog-v14";
 const SHELL = ["./", "index.html", "style.css", "app.js", "diary.js", "fructose.js", "calories.js", "garmin.js", "manifest.webmanifest", "icon.svg", "icon-192.png"];
 
 self.addEventListener("install", (e) => {
