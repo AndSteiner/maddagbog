@@ -157,3 +157,21 @@ textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-
 .toast { display: flex; align-items: center; gap: 14px; }
 .toast .link-btn { color: inherit; text-decoration: underline; padding: 0; }
 .status.online { background: #3a8a50; }
+
+/* fructose assessment */
+.fructose { --lvl: #3a8a50; margin: 4px 0 16px; padding: 16px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); border-left: 5px solid var(--lvl); }
+.fructose[data-level="middel"] { --lvl: #e9a42b; }
+.fructose[data-level="høj"] { --lvl: #d9402a; }
+.fx-head { display: flex; gap: 12px; align-items: flex-start; }
+.fx-badge { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--lvl); color: #fff; font-weight: 700; font-size: .95rem; }
+.fx-head h3 { margin: 0; font-size: 1.05rem; }
+.fx-text { margin: 2px 0 0; color: var(--muted); font-size: .95rem; }
+.fx-items { list-style: none; margin: 12px 0 0; padding: 0; }
+.fx-items:empty { display: none; }
+.fx-items li { padding: 10px 0; border-top: 1px solid var(--line); }
+.fx-items strong { display: block; font-size: .95rem; font-weight: 600; overflow-wrap: anywhere; }
+.fx-items p { margin: 4px 0 0; font-size: .9rem; }
+.fx-tag { display: inline-block; font-size: .75rem; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--fx, #e9a42b) 18%, transparent); color: var(--text); }
+.fx-items p[data-level="høj"] { --fx: #d9402a; }
+.fx-items p[data-level="middel"] { --fx: #e9a42b; }
+.fx-foot { margin: 10px 0 0; font-size: .8rem; color: var(--muted); }

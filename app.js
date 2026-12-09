@@ -13,6 +13,7 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
+import { assessDay } from "./fructose.js";
 import { MEALS, mealOf, parseItem, toServiceData, sortEntries, ymd, parseYmd, shiftDay, dayText } from "./diary.js";
 
 // ---------- local settings (per device) ----------
@@ -306,6 +307,35 @@ function render() {
   el.copyDay.hidden = !list.length;
   el.empty.hidden = list.length > 0;
   el.entries.replaceChildren(...list.map(entryRow));
+  renderFructose(list);
+}
+
+const FX_ICON = { lav: "✓", middel: "!", høj: "!!" };
+function renderFructose(list) {
+  const a = assessDay(list);
+  const box = $("fructose");
+  box.hidden = !list.length;
+  if (!list.length) return;
+  box.dataset.level = a.level;
+  $("fx-badge").textContent = FX_ICON[a.level] || "";
+  $("fx-title").textContent = a.title;
+  $("fx-text").textContent = a.text;
+  $("fx-items").replaceChildren(...a.items.map(({ entry, hits }) => {
+    const li = document.createElement("li");
+    const head = document.createElement("strong");
+    head.textContent = `${entry.time || mealOf(entry.meal).name} · ${entry.text}`;
+    li.append(head);
+    for (const h of hits) {
+      const p = document.createElement("p");
+      p.dataset.level = h.level;
+      const tag = document.createElement("span");
+      tag.className = "fx-tag";
+      tag.textContent = h.factor;
+      p.append(tag, " ", h.why);
+      li.append(p);
+    }
+    return li;
+  }));
 }
 
 function entryRow(e) {

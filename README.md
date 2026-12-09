@@ -10,6 +10,7 @@ diary lives in **Home Assistant** as a to-do list (`todo.maddagbog`, from the
 - Day view as a timeline, with a week strip showing how many entries each day has
 - Edit or delete entries, with undo after delete
 - "Kopiér dagen" copies the day as plain text
+- Fruktose-vurdering: a day summary that flags known sources of free fructose and sorbitol in what you wrote (rules in `fructose.js`)
 - Live sync over Home Assistant's WebSocket API, with auto-reconnect
 - Installs to the home screen and follows light/dark mode
 
