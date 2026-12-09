@@ -16,7 +16,7 @@ import {
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
 import { assessDay, patterns } from "./fructose.js";
 import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType } from "./garmin.js";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal } from "./garmin.js";
 import {
   MEALS, SEVERITIES, SETTINGS_SUMMARY, mealOf, sevName, parseItem, toServiceData, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
@@ -388,6 +388,7 @@ function render() {
   el.entries.replaceChildren(...list.map(entryRow));
   renderFructose(list);
   renderQuick();
+  renderFluid();
   renderGarmin();
 }
 
@@ -475,6 +476,59 @@ function renderPatterns() {
   }
 }
 
+// ---------- fluid summary ----------
+// Groups the day's drinks and adds up the volume written in them ("(330 ml)", "2x750ml").
+const FLUID_GROUPS = [
+  ["Vand", /\bvand\b|danskvand|sodavand uden/i],
+  ["Kaffe og te", /kaffe|\bte\b|latte|cappuccino|espresso/i],
+  ["Alkoholfri øl", /øl\b|blå ring|bla ring|leffe|warsteiner|tuborg|carlsberg|alkoholfri|alkofri|pilsner/i],
+  ["Sodavand og juice", /sodavand|cola|juice|orangina|tonic|lemonade|saft/i],
+];
+function fluidGroup(text) {
+  for (const [name, re] of FLUID_GROUPS) if (re.test(text)) return name;
+  return "Andet";
+}
+
+function renderFluid() {
+  const drinksToday = entries.filter((e) => e.date === day && e.meal === "drikke");
+  const box = $("fluid");
+  box.hidden = !drinksToday.length;
+  if (!drinksToday.length) return;
+  const groups = new Map();
+  const missing = [];
+  let total = 0;
+  for (const e of drinksToday) {
+    const ml = volumeOf(e.text);
+    if (!ml) { missing.push(e.text); continue; }
+    total += ml;
+    const g = fluidGroup(e.text);
+    const cur = groups.get(g) || { ml: 0, n: 0 };
+    cur.ml += ml; cur.n++;
+    groups.set(g, cur);
+  }
+  $("fl-total").textContent = fmtMl(total);
+  const goal = garminReady ? hydrationGoal() : null;
+  $("fl-bar").hidden = !goal;
+  $("fl-goal").textContent = goal ? `${Math.round((total / goal) * 100)} % af dit mål på ${fmtMl(goal)} fra Garmin` : "";
+  if (goal) $("fl-fill").style.width = `${Math.min(100, (total / goal) * 100)}%`;
+  $("fl-list").replaceChildren(...[...groups.entries()]
+    .sort((a, b) => b[1].ml - a[1].ml)
+    .map(([name, g]) => {
+      const li = document.createElement("li");
+      const n = document.createElement("span");
+      n.textContent = name;
+      const c = document.createElement("small");
+      c.textContent = `${g.n}×`;
+      const v = document.createElement("b");
+      v.textContent = fmtMl(g.ml);
+      li.append(n, c, v);
+      return li;
+    }));
+  const m = $("fl-missing");
+  m.hidden = !missing.length;
+  m.textContent = missing.length ? `Uden mængde (tælles ikke med): ${missing.join(", ")}` : "";
+}
+
 // ---------- Garmin ----------
 let garminToken = 0;
 async function renderGarmin(force = false) {
@@ -492,6 +546,7 @@ async function renderGarmin(force = false) {
   const [g, acts] = await Promise.all([daySummary(conn, day, today, { force }), activitiesFor(conn, day, { force })]);
   if (token !== garminToken) return; // a newer render took over
   renderActivities(acts);
+  renderFluid();
   const set = (id, v) => { $(id).textContent = v; };
   if (!g) {
     ["g-burned", "g-balance", "g-sleep", "g-stress", "g-bb", "g-rhr", "g-steps"].forEach((id) => set(id, "–"));
