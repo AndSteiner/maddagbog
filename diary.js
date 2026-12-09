@@ -32,22 +32,35 @@ export function parseItem(item) {
   const date = /^\d{4}-\d{2}-\d{2}/.test(due) ? due.slice(0, 10) : null;
   const time = due.length > 10 ? due.slice(11, 16) : "";
   const lines = (item.description || "").split("\n");
-  // First line: "Frokost" or, for symptoms, "Mave · kraftig"
-  const [first, sevText] = lines[0].split("·").map((s) => s.trim().toLowerCase());
+  // First line: "Frokost", "Frokost · 450 kcal" or, for symptoms, "Mave · kraftig"
+  const [first, ...tags] = lines[0].split("·").map((s) => s.trim().toLowerCase());
   const m = MEALS.find((x) => x.name.toLowerCase() === first);
-  const note = (m ? lines.slice(1) : lines).join("\n").trim();
-  const entry = { uid: item.uid, text: item.summary || "", date, time, meal: m ? m.key : "andet", note };
-  if (entry.meal === "mave") entry.sev = SEVERITIES.some((s) => s.key === sevText) ? sevText : "let";
+  const known = m || first === "andet";
+  const note = (known ? lines.slice(1) : lines).join("\n").trim();
+  const entry = { uid: item.uid, text: item.summary || "", date, time, meal: m ? m.key : "andet", note, kcal: null };
+  if (known) {
+    for (const t of tags) {
+      const k = t.match(/^(\d+(?:[.,]\d+)?)\s*kcal$/);
+      if (k) entry.kcal = Math.round(parseFloat(k[1].replace(",", ".")));
+      else if (SEVERITIES.some((s) => s.key === t)) entry.sev = t;
+    }
+  }
+  if (entry.meal === "mave" && !entry.sev) entry.sev = "let";
   return entry;
 }
 
 // Entry → service data for todo.add_item (summary in `item`).
+function firstLine(e, m) {
+  const kcal = e.kcal != null && e.kcal !== "" && m.key !== "mave" ? ` · ${Math.round(e.kcal)} kcal` : "";
+  if (m.key === "andet") return kcal ? `Andet${kcal}` : "";
+  return m.name + (m.key === "mave" ? ` · ${e.sev || "let"}` : "") + kcal;
+}
+
 export function toServiceData(e) {
   const m = mealOf(e.meal);
   const data = {
     item: e.text,
-    description: m.key === "andet" ? (e.note || "")
-      : m.name + (m.key === "mave" ? ` · ${e.sev || "let"}` : "") + (e.note ? "\n" + e.note : ""),
+    description: [firstLine(e, m), e.note].filter(Boolean).join("\n"),
   };
   if (e.time) data.due_datetime = `${e.date} ${e.time}:00`;
   else data.due_date = e.date;
@@ -61,4 +74,5 @@ export const sortEntries = (list) => [...list].sort((a, b) => {
 });
 
 export const dayText = (title, list) =>
-  [title, ...list.map((e) => `${e.time || "–"} ${mealOf(e.meal).name}${e.meal === "mave" ? ` (${sevName(e.sev).toLowerCase()})` : ""}: ${e.text}${e.note ? ` (${e.note})` : ""}`)].join("\n");
+  [title, ...list.map((e) => `${e.time || "–"} ${mealOf(e.meal).name}${e.meal === "mave" ? ` (${sevName(e.sev).toLowerCase()})` : ""}: ${e.text}${e.note ? ` (${e.note})` : ""}${e.kcal != null ? ` – ${e.kcal} kcal` : ""}`),
+   ...(list.some((e) => e.kcal != null) ? [`I alt: ${list.reduce((s, e) => s + (e.kcal || 0), 0)} kcal`] : [])].join("\n");

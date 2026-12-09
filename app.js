@@ -15,6 +15,7 @@ import {
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
 import { assessDay, patterns } from "./fructose.js";
+import { builtinMatches, searchProducts, fmtKcal } from "./calories.js";
 import {
   MEALS, SEVERITIES, SETTINGS_SUMMARY, mealOf, sevName, parseItem, toServiceData, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
@@ -50,7 +51,10 @@ const el = {
   quickDrinks: $("quick-drinks"), quickNew: $("quick-new"), quickNewName: $("quick-new-name"),
   quickNewCancel: $("quick-new-cancel"), quickNewSize: $("quick-new-size"), quickTotal: $("quick-total"),
   quickEdit: $("quick-edit"), quickEditor: $("quick-editor"), quickEditList: $("quick-edit-list"),
-  quickEditDone: $("quick-edit-done"),
+  quickEditDone: $("quick-edit-done"), quickNewKcal: $("quick-new-kcal"),
+  kcal: $("kcal"), kcalRow: $("kcal-row"), kcalFind: $("kcal-find"), kcalPanel: $("kcal-panel"),
+  kcalGo: $("kcal-go"), kcalQ: $("kcal-q"), kcalStatus: $("kcal-status"),
+  kcalResults: $("kcal-results"), kcalClose: $("kcal-close"),
   toast: $("toast"), toastMsg: $("toast-msg"), toastUndo: $("toast-undo"),
 };
 
@@ -67,8 +71,8 @@ let undoFn = null;       // what "Fortryd" does for the current toast
 let sev = "let";         // severity for stomach-symptom entries
 let settingsItem = null; // the to-do item that holds settings
 let own = [];            // own foods: [{ word, level }]
-const DEFAULT_DRINKS = [{ name: "Vand", ml: 250 }, { name: "Kaffe", ml: 200 }, { name: "Te", ml: 250 }];
-let drinks = DEFAULT_DRINKS; // quick-add drinks: [{ name, ml }]
+const DEFAULT_DRINKS = [{ name: "Vand", ml: 250, kcal: 0 }, { name: "Kaffe", ml: 200, kcal: 2 }, { name: "Te", ml: 250, kcal: 2 }];
+let drinks = DEFAULT_DRINKS; // quick-add drinks: [{ name, ml, kcal }]
 
 function guessMeal() {
   const h = new Date().getHours();
@@ -255,6 +259,8 @@ function renderMeals() {
   }));
   const isSymptom = meal === "mave";
   el.sevRow.hidden = !isSymptom;
+  el.kcalRow.hidden = isSymptom;
+  if (isSymptom) el.kcalPanel.hidden = true;
   el.sevs.replaceChildren(...SEVERITIES.map((s) => {
     const b = document.createElement("button");
     b.type = "button";
@@ -272,6 +278,8 @@ function resetForm() {
   editing = null;
   el.what.value = "";
   el.note.value = "";
+  el.kcal.value = "";
+  el.kcalPanel.hidden = true;
   el.time.value = day === ymd(new Date()) ? nowHM() : "";
   el.save.textContent = "Gem";
   el.cancelEdit.hidden = true;
@@ -285,6 +293,7 @@ function startEdit(entry) {
   el.time.value = entry.time;
   el.what.value = entry.text;
   el.note.value = entry.note;
+  el.kcal.value = entry.kcal ?? "";
   el.save.textContent = "Gem ændring";
   el.cancelEdit.hidden = false;
   el.form.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -296,6 +305,8 @@ el.form.addEventListener("submit", (e) => {
   const text = el.what.value.trim();
   if (!text) { el.what.focus(); return toast(meal === "mave" ? "Skriv hvordan maven har det" : "Skriv hvad du spiste"); }
   const entry = { text, meal, time: el.time.value, note: el.note.value.trim(), date: editing ? editing.date : day };
+  const kcal = parseFloat(String(el.kcal.value).replace(",", "."));
+  entry.kcal = meal !== "mave" && kcal >= 0 ? Math.round(kcal) : null;
   if (meal === "mave") entry.sev = sev;
   if (editing) updateEntry(editing, entry); else addEntry(entry);
   resetForm();
@@ -343,7 +354,11 @@ function render() {
 
   // Timeline for the day
   const list = sortEntries(entries.filter((e) => e.date === day));
-  el.count.textContent = list.length ? `${list.length} ${list.length === 1 ? "registrering" : "registreringer"}` : "Dagens måltider";
+  const kcalDay = list.reduce((s, e) => s + (e.kcal || 0), 0);
+  const withKcal = list.filter((e) => e.kcal != null).length;
+  el.count.textContent = list.length
+    ? `${list.length} ${list.length === 1 ? "registrering" : "registreringer"}${withKcal ? ` · ${fmtKcal(kcalDay)}` : ""}`
+    : "Dagens måltider";
   el.copyDay.hidden = !list.length;
   el.empty.hidden = list.length > 0;
   el.entries.replaceChildren(...list.map(entryRow));
@@ -492,6 +507,12 @@ function entryRow(e) {
   const text = document.createElement("p");
   text.textContent = e.text;
   body.append(tag, text);
+  if (e.kcal != null) {
+    const k = document.createElement("p");
+    k.className = "kcal";
+    k.textContent = fmtKcal(e.kcal);
+    body.append(k);
+  }
   if (e.note) {
     const n = document.createElement("p");
     n.className = "note";
@@ -564,6 +585,68 @@ el.toastUndo.addEventListener("click", () => {
   if (fn) fn();
 });
 
+// ---------- calorie lookup ----------
+function openKcal() {
+  el.kcalPanel.hidden = false;
+  el.kcalQ.value = el.what.value.trim();
+  showKcalResults(builtinMatches(el.kcalQ.value), el.kcalQ.value ? "" : "Skriv hvad du spiste, eller søg herunder.");
+}
+el.kcalFind.addEventListener("click", () => (el.kcalPanel.hidden ? openKcal() : (el.kcalPanel.hidden = true)));
+el.kcalClose.addEventListener("click", () => { el.kcalPanel.hidden = true; });
+el.kcalQ.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); runKcalSearch(); } });
+el.kcalGo.addEventListener("click", runKcalSearch);
+async function runKcalSearch() {
+  const q = el.kcalQ.value.trim();
+  if (!q) return;
+  const local = builtinMatches(q);
+  showKcalResults(local, "Søger i Open Food Facts…");
+  try {
+    const products = await searchProducts(q);
+    showKcalResults([...local, ...products], products.length ? "" : "Ingen produkter fundet i Open Food Facts.");
+  } catch {
+    showKcalResults(local, "Open Food Facts svarer ikke lige nu – prøv igen om lidt.");
+  }
+}
+
+function showKcalResults(results, status) {
+  el.kcalStatus.textContent = status || (results.length ? "Tryk + for at lægge til. Du kan lægge flere sammen." : "Intet fundet – søg på et produkt eller skriv kcal selv.");
+  el.kcalResults.replaceChildren(...results.map((r) => {
+    const li = document.createElement("li");
+    const info = document.createElement("div");
+    const name = document.createElement("strong");
+    name.textContent = r.name;
+    const sub = document.createElement("small");
+    sub.textContent = r.kcal100 != null
+      ? `${r.brand ? r.brand + " · " : ""}${r.kcal100} kcal/100 ${r.unit}`
+      : `${r.portion} · ${fmtKcal(r.kcal)} · skøn`;
+    info.append(name, sub);
+    const amtWrap = document.createElement("span");
+    amtWrap.className = "size-field";
+    const amt = document.createElement("input");
+    amt.type = "number"; amt.inputMode = "decimal"; amt.min = "0";
+    const isProduct = r.kcal100 != null;
+    amt.step = isProduct ? "10" : "0.5";
+    amt.value = isProduct ? (r.serving || 100) : 1;
+    amt.setAttribute("aria-label", isProduct ? `Mængde i ${r.unit}` : "Antal portioner");
+    const u = document.createElement("small"); u.textContent = isProduct ? r.unit : "×";
+    amtWrap.append(amt, u);
+    const add = document.createElement("button");
+    add.type = "button";
+    add.className = "primary";
+    add.textContent = "+";
+    add.setAttribute("aria-label", `Læg ${r.name} til`);
+    add.addEventListener("click", () => {
+      const a = parseFloat(String(amt.value).replace(",", ".")) || 0;
+      const k = isProduct ? (r.kcal100 * a) / 100 : r.kcal * a;
+      const cur = parseFloat(el.kcal.value) || 0;
+      el.kcal.value = Math.round(cur + k);
+      el.kcalStatus.textContent = `+${Math.round(k)} kcal – i alt ${fmtKcal(cur + k)}`;
+    });
+    li.append(info, amtWrap, add);
+    return li;
+  }));
+}
+
 // ---------- quick drinks ----------
 // A quick drink is logged as "<name> (<size>)", e.g. "Kaffe (200 ml)".
 const fmtMl = (ml) => (ml >= 1000 ? `${String(+(ml / 1000).toFixed(2)).replace(".", ",")} l` : `${ml} ml`);
@@ -623,7 +706,7 @@ async function quickAdd(d, btn) {
   const before = new Set(entries.map((e) => e.uid));
   const date = day;
   const text = drinkText(d);
-  const entry = { text, meal: "drikke", time: date === ymd(new Date()) ? nowHM() : "", note: "", date };
+  const entry = { text, meal: "drikke", time: date === ymd(new Date()) ? nowHM() : "", note: "", date, kcal: d.kcal ?? null };
   btn?.classList.add("pop");
   setTimeout(() => btn?.classList.remove("pop"), 250);
   try {
@@ -636,16 +719,18 @@ async function quickAdd(d, btn) {
 }
 
 const parseMl = (v) => { const n = Math.round(parseFloat(String(v).replace(",", "."))); return n > 0 ? n : null; };
+const parseKcal = (v) => { const n = Math.round(parseFloat(String(v).replace(",", "."))); return n >= 0 ? n : null; };
 
 el.quickNew.addEventListener("submit", (e) => {
   e.preventDefault();
   const name = el.quickNewName.value.trim();
   if (!name) return;
   const ml = parseMl(el.quickNewSize.value);
-  el.quickNewName.value = ""; el.quickNewSize.value = "";
+  const kcal = parseKcal(el.quickNewKcal.value);
+  el.quickNewName.value = ""; el.quickNewSize.value = ""; el.quickNewKcal.value = "";
   el.quickNew.hidden = true;
   const i = drinks.findIndex((d) => norm(d.name) === norm(name) && d.ml === ml);
-  if (i === -1) { drinks = [...drinks, { name, ml }]; renderQuick(); saveSettings(); }
+  if (i === -1) { drinks = [...drinks, { name, ml, kcal }]; renderQuick(); saveSettings(); }
 });
 el.quickNewCancel.addEventListener("click", () => { el.quickNew.hidden = true; el.quickNewName.value = ""; el.quickNewSize.value = ""; });
 
@@ -657,6 +742,7 @@ el.quickEditDone.addEventListener("click", () => {
   const next = [...el.quickEditList.children].map((li) => ({
     name: li.querySelector(".qe-name").value.trim(),
     ml: parseMl(li.querySelector(".qe-size").value),
+    kcal: parseKcal(li.querySelector(".qe-kcal").value),
   })).filter((d) => d.name);
   const changed = JSON.stringify(next) !== JSON.stringify(drinks);
   drinks = next;
@@ -678,6 +764,14 @@ function renderDrinkEditor() {
     size.setAttribute("aria-label", `Størrelse for ${d.name} i ml`);
     const unit = document.createElement("small"); unit.textContent = "ml";
     sizeWrap.append(size, unit);
+    const kWrap = document.createElement("span");
+    kWrap.className = "size-field";
+    const kc = document.createElement("input");
+    kc.className = "qe-kcal"; kc.type = "number"; kc.inputMode = "numeric"; kc.min = "0"; kc.step = "1";
+    kc.placeholder = "–"; kc.value = d.kcal ?? "";
+    kc.setAttribute("aria-label", `Kalorier for ${d.name}`);
+    const ku = document.createElement("small"); ku.textContent = "kcal";
+    kWrap.append(kc, ku);
     const up = document.createElement("button");
     up.type = "button"; up.className = "icon-btn"; up.textContent = "↑"; up.disabled = i === 0;
     up.setAttribute("aria-label", `Flyt ${d.name} op`);
@@ -686,7 +780,7 @@ function renderDrinkEditor() {
     del.type = "button"; del.className = "icon-btn danger"; del.textContent = "✕";
     del.setAttribute("aria-label", `Slet ${d.name}`);
     del.addEventListener("click", () => { li.remove(); syncUp(); });
-    li.append(name, sizeWrap, up, del);
+    li.append(name, sizeWrap, kWrap, up, del);
     return li;
   }));
 }

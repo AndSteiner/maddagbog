@@ -7,6 +7,7 @@ diary lives in **Home Assistant** as a to-do list (`todo.maddagbog`, from the
 ## Features
 
 - **Drikke** quick buttons: one tap adds a drink with the current time, e.g. "Kaffe (250 ml)", and shows today's count and total volume. "Ret" lets you rename, set the size, reorder or delete drink types; "＋ Ny" adds one
+- **Kalorier**: optional kcal per entry, with the day's total. "Find kcal" suggests typical portions (rough estimates) and searches packaged products in [Open Food Facts](https://world.openfoodfacts.org) (free, no key); tap + to add, several can be added together. Quick drinks can have a fixed kcal per serving
 - Log what you ate or drank, with meal type (Morgenmad, Frokost, Aftensmad, Snack, Drikke), time and an optional note
 - Day view as a timeline, with a week strip showing how many entries each day has
 - Edit or delete entries, with undo after delete
@@ -44,10 +45,11 @@ for login and the connection. Each diary entry is one to-do item:
 |---------------|-----------------------------------------------------------------|
 | `summary`     | What you ate or drank                                           |
 | `due`         | Date, plus time if you entered one                              |
-| `description` | Meal type on the first line (`Mave · kraftig` for symptoms), then the note |
+| `description` | Meal type on the first line, e.g. `Frokost · 450 kcal` or `Mave · kraftig`, then the note |
 
 - `todo/item/subscribe` gets the entries and pushes live updates
 - `todo.add_item`, `todo.update_item` and `todo.remove_item` handle changes
+- `calories.js` holds the portion estimates and the Open Food Facts search
 - `diary.js` holds the mapping between entries and to-do items
 - Own foods and quick drinks are stored as JSON in one extra item, `⚙️ Maddagbog-indstillinger` (no date), so they sync to every device
 

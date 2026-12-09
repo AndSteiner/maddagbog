@@ -244,3 +244,24 @@ textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-
 .quick-edit-list .icon-btn { padding: 6px; }
 .quick-edit-list .icon-btn:disabled { opacity: .3; }
 .quick-editor .row { margin-top: 8px; }
+
+/* calories */
+.kcal-row { display: grid; grid-template-columns: 140px auto; gap: 10px; align-items: end; margin-bottom: 10px; }
+.kcal-row button { min-height: 44px; }
+.timeline .kcal { color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.kcal-panel { border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin-bottom: 12px; background: var(--bg); }
+.kcal-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+.kcal-panel .small { margin: 8px 0 4px; }
+.kcal-results { list-style: none; margin: 0; padding: 0; max-height: 50vh; overflow: auto; }
+.kcal-results li { display: grid; grid-template-columns: minmax(0, 1fr) 104px 44px; gap: 6px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.kcal-results strong { display: block; font-size: .95rem; font-weight: 600; overflow-wrap: anywhere; }
+.kcal-results small { color: var(--muted); font-size: .8rem; }
+.kcal-results button { padding: 0; min-height: 40px; font-size: 1.2rem; }
+.kcal-panel .row { margin-top: 6px; }
+/* drink editor: name on its own line, then size, kcal, move, delete */
+.quick-edit-list li { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px 40px; }
+.quick-edit-list li .qe-name { grid-column: 1 / -1; }
+.quick-new { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.quick-new #quick-new-name { grid-column: 1 / -1; }
+.quick-new button { grid-row: 3; }
+.kcal-results .size-field input { padding-left: 8px; padding-right: 30px; }
