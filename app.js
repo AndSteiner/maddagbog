@@ -646,46 +646,65 @@ el.ownForm.addEventListener("submit", (e) => {
   saveOwn(next);
 });
 
+const ICON = {
+  edit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>',
+  del: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+};
+
+function iconButton(kind, label, onClick) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = `icon-act ${kind}`;
+  b.innerHTML = ICON[kind];
+  b.setAttribute("aria-label", label);
+  b.title = label;
+  b.addEventListener("click", onClick);
+  return b;
+}
+
 function entryRow(e) {
   const li = document.createElement("li");
+  if (e.meal === "mave") li.className = `symptom sev-${e.sev}`;
   const t = document.createElement("time");
   t.textContent = e.time || "–";
+
   const body = document.createElement("div");
+  body.className = "body";
+  const text = document.createElement("p");
+  text.className = "what";
+  text.textContent = e.text;
+  // One small line under the text: meal · kcal · note
+  const meta = document.createElement("p");
+  meta.className = "meta";
   const m = mealOf(e.meal);
   const tag = document.createElement("span");
   tag.className = "meal";
   tag.style.setProperty("--c", m.color);
   tag.textContent = e.meal === "mave" ? `${m.name} · ${sevName(e.sev).toLowerCase()}` : m.name;
-  if (e.meal === "mave") li.className = `symptom sev-${e.sev}`;
-  const text = document.createElement("p");
-  text.textContent = e.text;
-  body.append(tag, text);
+  meta.append(tag);
   const kc = kcalOf(e);
   if (kc) {
-    const k = document.createElement("p");
+    const k = document.createElement("span");
     k.className = "kcal";
     k.textContent = kc.est ? `ca. ${fmtKcal(kc.kcal)}` : fmtKcal(kc.kcal);
     if (kc.est) k.title = `Skøn: ${kc.parts.map((p) => `${p.name} ${p.kcal}`).join(", ")}`;
-    body.append(k);
+    meta.append(k);
   }
   if (e.note) {
-    const n = document.createElement("p");
+    const n = document.createElement("span");
     n.className = "note";
     n.textContent = e.note;
-    body.append(n);
+    meta.append(n);
   }
+  body.append(text, meta);
+
   const acts = document.createElement("div");
   acts.className = "acts";
-  const edit = document.createElement("button");
-  edit.textContent = "Ret";
-  edit.addEventListener("click", () => startEdit(e));
-  const del = document.createElement("button");
-  del.textContent = "Slet";
-  del.className = "danger";
-  del.addEventListener("click", () => removeEntry(e));
-  acts.append(edit, del);
-  body.append(acts);
-  li.append(t, body);
+  acts.append(
+    iconButton("edit", `Ret ${e.text}`, () => startEdit(e)),
+    iconButton("del", `Slet ${e.text}`, () => removeEntry(e)),
+  );
+  li.append(t, body, acts);
   return li;
 }
 
