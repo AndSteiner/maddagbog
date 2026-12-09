@@ -69,13 +69,13 @@ const PORTIONS = [
   P("Mælk", "1 glas", 115, "drik", "mælk", { per100: 46, glass: 250 }),
   P("Øl", "33 cl", 140, "drik", "øl pilsner fadøl", { per100: 42, bottle: 330, glass: 330 }),
   P("Alkoholfri øl", "33 cl", 70, "drik", "alkoholfri alkofri", { per100: 21, bottle: 330, glass: 330, before: ["øl"] }),
-  P("Tuborg Classic 0.0 (blå ring)", "33 cl", 69, "drik", "blåring classicnulnul", { per100: 21, bottle: 330, glass: 330 }),
+  P("Tuborg Classic 0.0 (blå ring)", "33 cl", 69, "drik", "blåring classicnulnul", { per100: 21, bottle: 330, glass: 330 , brand: true}),
   P("Sodavand", "33 cl", 140, "drik", "sodavand cola", { per100: 42, bottle: 500, glass: 330 }),
   P("Juice", "25 cl", 110, "drik", "juice", { per100: 44, bottle: 1000, glass: 250 }),
-  P("Leffe Bruin / Brune 0.0", "33 cl", 109, "drik", "leffe", { per100: 33, bottle: 330, glass: 330 }),
-  P("Whissin (fortyndet 1+3)", "50 ml + vand", 37, "drik", "whissin", { per100: 74, glass: 50 }),
-  P("Ronsin (fortyndet 1+2)", "67 ml + vand", 35, "drik", "ronsin", { per100: 52, glass: 67 }),
-  P("Tanqueray 0.0", "50 ml", 6, "drik", "tanqueray", { per100: 12, glass: 50 }),
+  P("Leffe Bruin / Brune 0.0", "33 cl", 109, "drik", "leffe", { per100: 33, bottle: 330, glass: 330 , brand: true}),
+  P("Whissin (fortyndet 1+3)", "50 ml + vand", 37, "drik", "whissin", { per100: 74, glass: 50 , brand: true}),
+  P("Ronsin (fortyndet 1+2)", "67 ml + vand", 35, "drik", "ronsin", { per100: 52, glass: 67 , brand: true}),
+  P("Tanqueray 0.0", "50 ml", 6, "drik", "tanqueray", { per100: 12, glass: 50 , brand: true}),
   P("Tonic", "200 ml", 60, "drik", "tonic", { per100: 30, bottle: 200, glass: 200 }),
   P("Kombucha", "33 cl", 53, "drik", "kombucha", { per100: 16, bottle: 750, glass: 250 }),
 ];
@@ -101,6 +101,7 @@ function bestItem(text) {
   for (const item of PORTIONS) {
     let sc = 0;
     for (const w of words) sc = Math.max(sc, wordScore(w, item));
+    if (sc && item.brand) sc += 30; // a brand name beats a generic word like "alkoholfri"
     if (sc > bestScore) { best = item; bestScore = sc; }
   }
   return best;
