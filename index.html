@@ -50,6 +50,16 @@
     </nav>
     <div id="week" class="week"></div>
 
+    <section class="quick" aria-label="Hurtig drikke">
+      <div class="quick-head"><h3>Drikke</h3><span class="muted small">Tryk for at tilføje én</span></div>
+      <div id="quick-drinks" class="quick-drinks"></div>
+      <form id="quick-new" class="quick-new" autocomplete="off" hidden>
+        <input id="quick-new-name" type="text" placeholder="F.eks. Vand, Kaffe, Summer Haze" aria-label="Ny drikkevare" required>
+        <button type="submit" class="primary">Tilføj</button>
+        <button type="button" id="quick-new-cancel">Annuller</button>
+      </form>
+    </section>
+
     <form id="entry-form" class="entry" autocomplete="off">
       <div id="meals" class="chips" role="group" aria-label="Måltid"></div>
       <div id="sev-row" class="sev-row" hidden>
@@ -106,6 +116,10 @@
     <label for="list-select">Liste i Home Assistant</label>
     <select id="list-select"></select>
     <p class="muted small" id="connected-to"></p>
+
+    <h3 class="sub-head">Faste drikkevarer</h3>
+    <p class="muted small">Knapperne under "Drikke" øverst i appen.</p>
+    <ul id="drink-list" class="own-list"></ul>
 
     <h3 class="sub-head">Egne fødevarer</h3>
     <p class="muted small">Ord du selv har lært, hvordan du tåler. De går forud for appens egen liste og gemmes i Home Assistant.</p>

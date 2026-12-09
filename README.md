@@ -6,6 +6,7 @@ diary lives in **Home Assistant** as a to-do list (`todo.maddagbog`, from the
 
 ## Features
 
+- **Drikke** quick buttons: one tap adds a drink with the current time and shows today's count (×2). Add your own with "＋ Ny", reorder or remove them under ⋯
 - Log what you ate or drank, with meal type (Morgenmad, Frokost, Aftensmad, Snack, Drikke), time and an optional note
 - Day view as a timeline, with a week strip showing how many entries each day has
 - Edit or delete entries, with undo after delete
@@ -48,7 +49,7 @@ for login and the connection. Each diary entry is one to-do item:
 - `todo/item/subscribe` gets the entries and pushes live updates
 - `todo.add_item`, `todo.update_item` and `todo.remove_item` handle changes
 - `diary.js` holds the mapping between entries and to-do items
-- Own foods are stored as JSON in one extra item, `⚙️ Maddagbog-indstillinger` (no date), so they sync to every device
+- Own foods and quick drinks are stored as JSON in one extra item, `⚙️ Maddagbog-indstillinger` (no date), so they sync to every device
 
 Because the entries are ordinary to-do items, you can also see them in Home Assistant's
 To-do panel. Login tokens are stored only in the browser on each device.

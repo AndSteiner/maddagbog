@@ -3,7 +3,7 @@
 //   summary     = what you ate/drank, or how the stomach feels
 //   due         = date and (optionally) time
 //   description = meal type on the first line ("Mave · kraftig" for symptoms), note after
-// One extra item without a date holds the settings (own foods) as JSON.
+// One extra item without a date holds the settings (own foods, quick drinks) as JSON.
 // Storage and sync are handled entirely by Home Assistant over its WebSocket API.
 
 import {
@@ -47,6 +47,8 @@ const el = {
   logout: $("logout"), menuClose: $("menu-close"),
   sevRow: $("sev-row"), sevs: $("sevs"),
   ownForm: $("own-form"), ownWord: $("own-word"), ownLevel: $("own-level"), ownList: $("own-list"),
+  quickDrinks: $("quick-drinks"), quickNew: $("quick-new"), quickNewName: $("quick-new-name"),
+  quickNewCancel: $("quick-new-cancel"), drinkList: $("drink-list"),
   toast: $("toast"), toastMsg: $("toast-msg"), toastUndo: $("toast-undo"),
 };
 
@@ -59,10 +61,12 @@ let unsubscribe = null;
 let day = ymd(new Date());
 let meal = guessMeal();
 let editing = null;      // entry being edited
-let undoEntry = null;    // last deleted entry, for "Fortryd"
+let undoFn = null;       // what "Fortryd" does for the current toast
 let sev = "let";         // severity for stomach-symptom entries
 let settingsItem = null; // the to-do item that holds settings
 let own = [];            // own foods: [{ word, level }]
+const DEFAULT_DRINKS = ["Vand", "Kaffe", "Te"];
+let drinks = DEFAULT_DRINKS; // quick-add drinks
 
 function guessMeal() {
   const h = new Date().getHours();
@@ -187,10 +191,14 @@ async function subscribe() {
     (event) => {
       const items = event.items || [];
       settingsItem = items.find((i) => i.summary === SETTINGS_SUMMARY && !i.due) || null;
-      try { own = (settingsItem && JSON.parse(settingsItem.description || "{}").foods) || []; } catch { own = []; }
+      let settings = {};
+      try { settings = (settingsItem && JSON.parse(settingsItem.description || "{}")) || {}; } catch {}
+      own = Array.isArray(settings.foods) ? settings.foods : [];
+      drinks = Array.isArray(settings.drinks) ? settings.drinks : DEFAULT_DRINKS;
       entries = items.filter((i) => i !== settingsItem).map(parseItem).filter((e) => e.date);
       render();
       renderOwn();
+      renderDrinkSettings();
     },
     { type: "todo/item/subscribe", entity_id: entityId },
   );
@@ -220,8 +228,7 @@ async function removeEntry(entry) {
   entries = entries.filter((e) => e.uid !== entry.uid); render();
   try {
     await callTodo("remove_item", { item: entry.uid });
-    undoEntry = entry;
-    toast("Slettet", true);
+    toast("Slettet", () => addEntry(entry));
   } catch (err) { fail(err); }
 }
 
@@ -338,6 +345,7 @@ function render() {
   el.empty.hidden = list.length > 0;
   el.entries.replaceChildren(...list.map(entryRow));
   renderFructose(list);
+  renderQuick();
 }
 
 const FX_ICON = { lav: "✓", middel: "!", høj: "!!" };
@@ -426,7 +434,11 @@ function renderPatterns() {
 // ---------- own foods (settings stored in Home Assistant) ----------
 async function saveOwn(next) {
   own = next; renderOwn(); render();
-  const description = JSON.stringify({ foods: own });
+  await saveSettings();
+}
+
+async function saveSettings() {
+  const description = JSON.stringify({ foods: own, drinks });
   try {
     if (settingsItem) await callTodo("update_item", { item: settingsItem.uid, description });
     else await callTodo("add_item", { item: SETTINGS_SUMMARY, description });
@@ -534,18 +546,113 @@ function setStatus(s) {
 }
 
 let toastTimer;
-function toast(msg, undo = false) {
+function toast(msg, undo = null) {
   el.toastMsg.textContent = msg;
+  undoFn = undo;
   el.toastUndo.hidden = !undo;
   el.toast.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.toast.hidden = true; undoEntry = null; }, undo ? 6000 : 2800);
+  toastTimer = setTimeout(() => { el.toast.hidden = true; undoFn = null; }, undo ? 6000 : 2800);
 }
 el.toastUndo.addEventListener("click", () => {
-  if (undoEntry) addEntry(undoEntry);
-  undoEntry = null;
+  const fn = undoFn;
+  undoFn = null;
   el.toast.hidden = true;
+  if (fn) fn();
 });
+
+// ---------- quick drinks ----------
+const sameDrink = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+function renderQuick() {
+  const todays = entries.filter((e) => e.date === day && e.meal === "drikke");
+  el.quickDrinks.replaceChildren(
+    ...drinks.map((name) => {
+      const n = todays.filter((e) => sameDrink(e.text, name)).length;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "qd";
+      b.setAttribute("aria-label", `Tilføj ${name}${n ? `, ${n} i dag` : ""}`);
+      const label = document.createElement("span");
+      label.textContent = name;
+      b.append(label);
+      if (n) { const c = document.createElement("b"); c.textContent = `×${n}`; b.append(c); }
+      const plus = document.createElement("i");
+      plus.textContent = "+";
+      plus.setAttribute("aria-hidden", "true");
+      b.append(plus);
+      b.addEventListener("click", () => quickAdd(name, b));
+      return b;
+    }),
+    (() => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "qd qd-new";
+      b.textContent = "＋ Ny";
+      b.addEventListener("click", () => { el.quickNew.hidden = false; el.quickNewName.focus(); });
+      return b;
+    })(),
+  );
+}
+
+async function quickAdd(name, btn) {
+  const before = new Set(entries.map((e) => e.uid));
+  const date = day;
+  const entry = { text: name, meal: "drikke", time: date === ymd(new Date()) ? nowHM() : "", note: "", date };
+  btn?.classList.add("pop");
+  setTimeout(() => btn?.classList.remove("pop"), 250);
+  try {
+    await callTodo("add_item", toServiceData(entry));
+    toast(`${name} +1`, () => {
+      const added = entries.find((e) => !before.has(e.uid) && e.date === date && e.meal === "drikke" && sameDrink(e.text, name));
+      if (added) removeEntry(added); else toast("Kunne ikke fortryde – slet den i listen");
+    });
+  } catch (err) { fail(err); }
+}
+
+el.quickNew.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const name = el.quickNewName.value.trim();
+  if (!name) return;
+  el.quickNewName.value = "";
+  el.quickNew.hidden = true;
+  if (!drinks.some((d) => sameDrink(d, name))) {
+    drinks = [...drinks, name];
+    renderQuick(); renderDrinkSettings();
+    saveSettings();
+  }
+});
+el.quickNewCancel.addEventListener("click", () => { el.quickNew.hidden = true; el.quickNewName.value = ""; });
+
+function renderDrinkSettings() {
+  el.drinkList.replaceChildren(...drinks.map((name, i) => {
+    const li = document.createElement("li");
+    const w = document.createElement("span");
+    w.textContent = name;
+    const up = document.createElement("button");
+    up.type = "button";
+    up.className = "icon-btn";
+    up.setAttribute("aria-label", `Flyt ${name} op`);
+    up.textContent = "↑";
+    up.disabled = i === 0;
+    up.addEventListener("click", () => {
+      const next = [...drinks];
+      [next[i - 1], next[i]] = [next[i], next[i - 1]];
+      drinks = next; renderQuick(); renderDrinkSettings(); saveSettings();
+    });
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "icon-btn";
+    del.setAttribute("aria-label", `Fjern ${name}`);
+    del.textContent = "✕";
+    del.addEventListener("click", () => {
+      drinks = drinks.filter((_, k) => k !== i);
+      renderQuick(); renderDrinkSettings(); saveSettings();
+    });
+    li.append(w, up, del);
+    return li;
+  }));
+}
 
 // Resubscribe when the phone wakes the app back up.
 document.addEventListener("visibilitychange", () => {
