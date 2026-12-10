@@ -163,7 +163,7 @@ function kcalFor(item, q) {
 // a dish, single ingredients are taken to be part of it and not counted again.
 export function estimateKcal(text) {
   const raw = norm(text).replace(/fried\s+rice/g, "friedrice").replace(/stegte\s+ris/g, "stegteris")
-    .replace(/bl[åa]\s*ring/g, "blåring").replace(/classic\s*0[.,]?0/g, "classicnulnul").replace(/\(([^)]*)\)/g, " , $1 ");
+    .replace(/bl[åa]\s*ring/g, "blåring").replace(/classic\s*0[.,]?0/g, "classicnulnul").replace(/[a-zæøå]*\s?juice/g, "juice").replace(/\(([^)]*)\)/g, " , $1 ");
   const chunks = raw.split(/,|\+|\n|;|\bog\b|\bmed\b/).map((c) => c.trim()).filter(Boolean);
   const found = [];
   for (const c of chunks) {
