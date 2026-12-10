@@ -268,6 +268,7 @@ function fillMinutes(extra) {
 }
 function setTime(v) {
   el.time.value = v || "";
+  queueMicrotask(updateOpts);
   const [h, m] = (v || "").split(":");
   fillMinutes(m);
   tH.value = v ? h : "";
@@ -275,9 +276,10 @@ function setTime(v) {
   tM.disabled = !v;
 }
 function syncTime() {
-  if (!tH.value) { el.time.value = ""; tM.disabled = true; return; }
+  if (!tH.value) { el.time.value = ""; tM.disabled = true; updateOpts(); return; }
   tM.disabled = false;
   el.time.value = `${tH.value}:${tM.value || "00"}`;
+  updateOpts();
 }
 tH.addEventListener("change", syncTime);
 tM.addEventListener("change", syncTime);
@@ -313,7 +315,7 @@ function renderMeals() {
     return b;
   }));
   document.querySelector('label[for="what"]').textContent = isSymptom ? "Hvordan har maven det?" : "Hvad spiste eller drak du?";
-  el.what.placeholder = isSymptom ? "F.eks. oppustet, ondt, luft i maven" : "F.eks. havregryn med blåbær og kaffe";
+  el.what.placeholder = isSymptom ? "Hvordan har maven det? F.eks. oppustet, ondt" : "Hvad spiste eller drak du?";
   updateKcalHint();
 }
 
@@ -327,7 +329,9 @@ function resetForm() {
   updateKcalHint();
   setTime(day === ymd(new Date()) ? nowHM() : "");
   el.save.textContent = "Gem";
-  el.cancelEdit.hidden = true;
+  $("composer-title").textContent = "Ny registrering";
+  for (const k of ["time", "kcal", "note"]) toggleOpt(k, false);
+  updateOpts();
 }
 
 function startEdit(entry) {
@@ -341,9 +345,10 @@ function startEdit(entry) {
   el.kcal.value = entry.kcal ?? "";
   updateKcalHint();
   el.save.textContent = "Gem ændring";
-  el.cancelEdit.hidden = false;
-  el.form.scrollIntoView({ behavior: "smooth", block: "start" });
-  el.what.focus({ preventScroll: true });
+  $("composer-title").textContent = "Ret registrering";
+  for (const k of ["time", "kcal", "note"]) toggleOpt(k, false);
+  updateOpts();
+  openComposer();
 }
 
 el.form.addEventListener("submit", (e) => {
@@ -356,6 +361,7 @@ el.form.addEventListener("submit", (e) => {
   if (meal === "mave") entry.sev = sev;
   if (editing) updateEntry(editing, entry); else addEntry(entry);
   resetForm();
+  closeComposer();
 });
 // Live calorie estimate while typing: shown as the field's placeholder.
 function updateKcalHint() {
@@ -364,13 +370,64 @@ function updateKcalHint() {
   el.kcalHint.textContent = est && !el.kcal.value
     ? `Udfyldes automatisk: ${est.parts.map((p) => `${p.name} ${p.kcal}`).join(" + ")}`
     : "";
+  if (typeof updateOpts === "function") updateOpts();
 }
 el.what.addEventListener("input", updateKcalHint);
 el.kcal.addEventListener("input", updateKcalHint);
 el.what.addEventListener("keydown", (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key === "Enter") el.form.requestSubmit();
 });
-el.cancelEdit.addEventListener("click", resetForm);
+el.cancelEdit.addEventListener("click", () => { closeComposer(); resetForm(); });
+
+// ---------- composer (bottom sheet) ----------
+const composer = $("composer");
+function openComposer() {
+  if (!composer.open) composer.showModal();
+  setTimeout(() => el.what.focus(), 50);
+}
+function closeComposer() { if (composer.open) composer.close(); }
+$("fab").addEventListener("click", () => { resetForm(); openComposer(); });
+composer.addEventListener("click", (e) => { if (e.target === composer) { closeComposer(); } }); // tap outside
+composer.addEventListener("close", () => { if (editing) resetForm(); });
+
+// Option chips: time, kcal and note open their own small box.
+function toggleOpt(k, force) {
+  const box = $(`${k}-box`), btn = $(`opt-${k}`);
+  const open = force ?? box.hidden;
+  box.hidden = !open;
+  btn.setAttribute("aria-expanded", String(open));
+  if (open && k === "note") el.note.focus();
+}
+for (const k of ["time", "kcal", "note"]) $(`opt-${k}`).addEventListener("click", () => toggleOpt(k));
+function updateOpts() {
+  const t = el.time.value;
+  $("opt-time-text").textContent = !t ? "Uden tid" : (day === ymd(new Date()) && t === nowHM() ? "Nu" : t.replace(":", "."));
+  const typed = el.kcal.value !== "";
+  const est = !typed && meal !== "mave" ? kcalOf({ text: el.what.value, meal, kcal: null }) : null;
+  $("opt-kcal-text").textContent = typed ? `${el.kcal.value} kcal` : est ? `ca. ${est.kcal} kcal` : "kcal";
+  $("opt-kcal").hidden = meal === "mave";
+  $("opt-note-text").textContent = el.note.value.trim() ? "Note ✓" : "Note";
+}
+el.note.addEventListener("input", updateOpts);
+
+// ---------- overview tiles ----------
+function tileSet(k, value, sub) {
+  $(`t-${k}`).textContent = value;
+  $(`t-${k}-sub`).textContent = sub;
+}
+function tileFx(level, text, sub) {
+  $("tile-fx").dataset.level = level;
+  $("t-fx-text").textContent = text;
+  $("t-fx-sub").textContent = sub;
+}
+let openPanel = null;
+document.querySelector(".tiles").addEventListener("click", (e) => {
+  const t = e.target.closest(".tile");
+  if (!t) return;
+  openPanel = openPanel === t.dataset.panel ? null : t.dataset.panel;
+  for (const p of document.querySelectorAll(".panel")) p.hidden = p.dataset.panel !== openPanel;
+  for (const x of document.querySelectorAll(".tile")) x.classList.toggle("active", x.dataset.panel === openPanel);
+});
 
 // ---------- rendering ----------
 const fLong = new Intl.DateTimeFormat("da-DK", { weekday: "long", day: "numeric", month: "long" });
@@ -386,7 +443,7 @@ function goDay(d) {
 function render() {
   const today = ymd(new Date());
   el.dayname.textContent = day === today ? "I dag" : day === shiftDay(today, -1) ? "I går" : cap(fLong.format(parseYmd(day)));
-  el.today.hidden = day === today;
+  $("daydate").textContent = day === today || day === shiftDay(today, -1) ? cap(fLong.format(parseYmd(day))) : "";
 
   // Week strip (Monday–Sunday around the selected day)
   const counts = {};
@@ -413,9 +470,8 @@ function render() {
   const kc = list.map(kcalOf).filter(Boolean);
   const kcalDay = kc.reduce((s, k) => s + k.kcal, 0);
   const anyEst = kc.some((k) => k.est);
-  el.count.textContent = list.length
-    ? `${list.length} ${list.length === 1 ? "registrering" : "registreringer"}${kc.length ? ` · ${anyEst ? "ca. " : ""}${fmtKcal(kcalDay)}` : ""}`
-    : "Dagens måltider";
+  el.count.textContent = list.length ? `${list.length} ${list.length === 1 ? "registrering" : "registreringer"}` : "";
+  tileSet("eaten", kc.length ? `${anyEst ? "≈" : ""}${kcalDay.toLocaleString("da-DK")}` : "–", "kcal");
   el.copyDay.hidden = !list.length;
   el.empty.hidden = list.length > 0;
   el.entries.replaceChildren(...list.map(entryRow));
@@ -431,8 +487,10 @@ function renderFructose(list) {
   const symptoms = list.filter((e) => e.meal === "mave");
   const box = $("fructose");
   box.hidden = !list.length;
-  if (!list.length) return;
+  if (!list.length) { tileFx("ingen", "–", ""); return; }
   const a = assessDay(foods, own);
+  tileFx(a.level, { lav: "Lav", middel: "Middel", høj: "Høj", ingen: "–" }[a.level] || "–",
+    a.meals.length ? `${a.meals.length} ${a.meals.length === 1 ? "kilde" : "kilder"}` : "ingen kilder");
   box.dataset.level = a.level;
   $("fx-badge").textContent = FX_ICON[a.level] || "";
   $("fx-title").textContent = a.title;
@@ -526,7 +584,7 @@ function renderFluid() {
   const drinksToday = entries.filter((e) => e.date === day && e.meal === "drikke");
   const box = $("fluid");
   box.hidden = !drinksToday.length;
-  if (!drinksToday.length) return;
+  if (!drinksToday.length) { tileSet("fluid", "–", ""); $("t-fluid-bar").style.width = "0"; return; }
   const groups = new Map();
   const missing = [];
   let total = 0;
@@ -541,6 +599,8 @@ function renderFluid() {
   }
   $("fl-total").textContent = fmtMl(total);
   const goal = garminReady ? hydrationGoal() : null;
+  tileSet("fluid", fmtMl(total), goal ? `${Math.round((total / goal) * 100)} % af mål` : `${drinksToday.length} drikke`);
+  $("t-fluid-bar").style.width = goal ? `${Math.min(100, (total / goal) * 100)}%` : "0";
   $("fl-bar").hidden = !goal;
   $("fl-goal").textContent = goal ? `${Math.round((total / goal) * 100)} % af dit mål på ${fmtMl(goal)} fra Garmin` : "";
   if (goal) $("fl-fill").style.width = `${Math.min(100, (total / goal) * 100)}%`;
@@ -566,9 +626,9 @@ function renderFluid() {
 let garminToken = 0;
 async function renderGarmin(force = false) {
   const box = $("garmin");
-  if (!garminReady || !conn) { box.hidden = true; return; }
+  if (!garminReady || !conn) { box.hidden = true; tileSet("burned", "–", "Garmin ikke forbundet"); return; }
   const today = ymd(new Date());
-  if (day > today) { box.hidden = true; return; }
+  if (day > today) { box.hidden = true; tileSet("burned", "–", ""); return; }
   const token = ++garminToken;
   const list = entries.filter((e) => e.date === day);
   const kc = list.map(kcalOf).filter(Boolean);
@@ -582,6 +642,7 @@ async function renderGarmin(force = false) {
   renderFluid();
   const set = (id, v) => { $(id).textContent = v; };
   if (!g) {
+    tileSet("burned", "–", "ingen data");
     ["g-burned", "g-balance", "g-sleep", "g-stress", "g-bb", "g-rhr", "g-steps"].forEach((id) => set(id, "–"));
     set("g-note", "Ingen Garmin-data for denne dag endnu.");
     return;
@@ -589,6 +650,7 @@ async function renderGarmin(force = false) {
   const isToday = day === today;
   set("g-burned-label", isToday ? "Forbrændt indtil nu" : "Forbrændt");
   set("g-burned", g.total != null ? g.total.toLocaleString("da-DK") : "–");
+  tileSet("burned", g.total != null ? g.total.toLocaleString("da-DK") : "–", isToday ? "kcal indtil nu" : "kcal");
   if (g.total != null && kc.length) {
     const bal = eaten - g.total;
     set("g-balance", `${bal > 0 ? "+" : bal < 0 ? "−" : ""}${Math.abs(bal).toLocaleString("da-DK")}`);

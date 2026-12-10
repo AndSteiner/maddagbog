@@ -36,154 +36,198 @@
 
   <!-- Main screen -->
   <section id="main" class="screen" hidden>
-    <header class="topbar">
-      <h1>Maddagbog</h1>
-      <span id="status" class="status" title="Forbindelse"></span>
-      <button id="menu-btn" class="icon-btn" aria-label="Menu">⋯</button>
-    </header>
-
-    <nav class="daynav" aria-label="Vælg dag">
+    <header class="appbar">
       <button id="prev" class="icon-btn" aria-label="Forrige dag">‹</button>
-      <h2 id="dayname">I dag</h2>
-      <button id="today" class="link-btn">I dag</button>
+      <button id="today" class="day-title" aria-label="Gå til i dag">
+        <span id="dayname">I dag</span>
+        <small id="daydate"></small>
+      </button>
       <button id="next" class="icon-btn" aria-label="Næste dag">›</button>
-    </nav>
+      <span class="spacer"></span>
+      <span id="status" class="status" title="Forbindelse"></span>
+      <button id="menu-btn" class="icon-btn" aria-label="Indstillinger">⋯</button>
+    </header>
     <div id="week" class="week"></div>
 
+    <!-- Day overview: four tiles; tapping one opens its details below -->
+    <section class="overview" aria-label="Dagens overblik">
+      <div class="tiles">
+        <button type="button" class="tile" data-panel="energy" id="tile-eaten">
+          <small>Spist</small><b id="t-eaten">–</b><span id="t-eaten-sub">kcal</span>
+        </button>
+        <button type="button" class="tile" data-panel="energy" id="tile-burned">
+          <small>Forbrændt</small><b id="t-burned">–</b><span id="t-burned-sub">Garmin</span>
+        </button>
+        <button type="button" class="tile" data-panel="fluid" id="tile-fluid">
+          <small>Væske</small><b id="t-fluid">–</b><span id="t-fluid-sub"></span>
+          <i class="tile-bar"><i id="t-fluid-bar"></i></i>
+        </button>
+        <button type="button" class="tile" data-panel="fructose" id="tile-fx">
+          <small>Fruktose</small><b id="t-fx"><span class="fx-dot"></span><span id="t-fx-text">–</span></b><span id="t-fx-sub"></span>
+        </button>
+      </div>
+
+      <div class="panel" data-panel="fluid" hidden>
+        <section id="fluid" class="card fluid" aria-label="Væske" hidden>
+          <div class="fl-head"><h3>Væske</h3><b id="fl-total"></b></div>
+          <div id="fl-bar" class="fl-bar" hidden><i id="fl-fill"></i></div>
+          <p id="fl-goal" class="muted-line"></p>
+          <ul id="fl-list" class="fl-list"></ul>
+          <p id="fl-missing" class="muted-line" hidden></p>
+        </section>
+        <p class="panel-empty">Ingen drikkevarer endnu.</p>
+      </div>
+
+      <div class="panel" data-panel="energy" hidden>
+        <section id="garmin" class="card garmin" aria-label="Garmin" hidden>
+          <div class="g-energy">
+            <div><small>Spist</small><b id="g-eaten">–</b></div>
+            <div><small id="g-burned-label">Forbrændt</small><b id="g-burned">–</b></div>
+            <div><small>Balance</small><b id="g-balance">–</b></div>
+          </div>
+          <div id="g-acts" class="g-acts" hidden>
+            <h4>Dagens aktivitet</h4>
+            <ul id="g-act-list"></ul>
+          </div>
+          <dl class="g-stats">
+            <div><dt>Søvn</dt><dd id="g-sleep">–</dd></div>
+            <div><dt>Stress</dt><dd id="g-stress">–</dd></div>
+            <div><dt>Body Battery</dt><dd id="g-bb">–</dd></div>
+            <div><dt>Hvilepuls</dt><dd id="g-rhr">–</dd></div>
+            <div><dt>Skridt</dt><dd id="g-steps">–</dd></div>
+          </dl>
+          <div class="g-sync"><span id="g-sync"></span><button type="button" id="g-refresh" class="link-btn">Opdater</button></div>
+          <p id="g-note" class="muted-line"></p>
+        </section>
+        <p class="panel-empty">Forbind Garmin Connect i Home Assistant for at se forbrændte kalorier.</p>
+      </div>
+
+      <div class="panel" data-panel="fructose" hidden>
+        <section id="fructose" class="card fructose" aria-live="polite" hidden>
+          <div class="fx-head">
+            <span id="fx-badge" class="fx-badge"></span>
+            <div><h3 id="fx-title"></h3><p id="fx-text" class="fx-text"></p></div>
+          </div>
+          <ul id="fx-items" class="fx-items"></ul>
+          <p id="fx-safe" class="fx-safe" hidden></p>
+          <p id="fx-symptoms" class="fx-symptoms" hidden></p>
+          <details id="fx-patterns" class="fx-patterns">
+            <summary>Dine mønstre – de sidste 30 dage</summary>
+            <p id="fx-pat-sum" class="fx-text"></p>
+            <ul id="fx-pat-list" class="fx-pat-list"></ul>
+            <div id="fx-pat-garmin" class="fx-pat-garmin" hidden>
+              <h4>Søvn og stress</h4>
+              <p id="fx-pat-garmin-text" class="fx-text"></p>
+              <table id="fx-pat-garmin-table" class="g-table" hidden>
+                <thead><tr><th></th><th>Dage med mavesymptomer</th><th>Andre dage</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </details>
+          <p class="muted-line">Tæller kun fri fruktose og sorbitol ud fra det, du har skrevet. Skjulte ingredienser kan den ikke se.</p>
+        </section>
+        <p class="panel-empty">Intet at vurdere endnu.</p>
+      </div>
+    </section>
+
+    <!-- Quick drinks: one row that scrolls sideways -->
     <section class="quick" aria-label="Hurtig drikke">
-      <div class="quick-head">
-        <h3>Drikke</h3>
-        <span id="quick-total" class="muted small"></span>
+      <div class="row-head">
+        <h2>Drik</h2>
+        <span id="quick-total" class="muted-line"></span>
         <button type="button" id="quick-edit" class="link-btn">Ret</button>
       </div>
       <div id="quick-drinks" class="quick-drinks"></div>
-      <div id="quick-editor" class="quick-editor" hidden>
+      <div id="quick-editor" class="card quick-editor" hidden>
         <ul id="quick-edit-list" class="quick-edit-list"></ul>
-        <div class="row"><button type="button" id="quick-edit-done" class="primary">Færdig</button></div>
+        <button type="button" id="quick-edit-done" class="primary wide">Færdig</button>
       </div>
-      <form id="quick-new" class="quick-new" autocomplete="off" hidden>
-        <input id="quick-new-name" type="text" placeholder="F.eks. Kaffe, Summer Haze" aria-label="Ny drikkevare" required>
+      <form id="quick-new" class="card quick-new" autocomplete="off" hidden>
+        <input id="quick-new-name" type="text" placeholder="Navn, f.eks. Summer Haze" aria-label="Ny drikkevare" required>
         <span class="size-field"><input id="quick-new-size" type="number" inputmode="numeric" min="0" step="10" placeholder="250" aria-label="Størrelse i ml"><small>ml</small></span>
         <span class="size-field"><input id="quick-new-kcal" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="Kalorier pr. portion"><small>kcal</small></span>
-        <button type="submit" class="primary">Tilføj</button>
         <button type="button" id="quick-new-cancel">Annuller</button>
+        <button type="submit" class="primary">Tilføj</button>
       </form>
     </section>
 
-    <form id="entry-form" class="entry" autocomplete="off">
-      <div id="meals" class="chips" role="group" aria-label="Måltid"></div>
+    <!-- The day's log -->
+    <section class="log">
+      <div class="row-head">
+        <h2>Dagbog</h2>
+        <span id="count" class="muted-line"></span>
+        <button id="copy-day" class="link-btn" hidden>Kopiér</button>
+      </div>
+      <ol id="entries" class="timeline"></ol>
+      <p id="empty" class="empty" hidden>Intet noteret endnu. Tryk på <b>＋ Tilføj</b>.</p>
+    </section>
+
+    <button type="button" id="fab" class="fab"><span aria-hidden="true">＋</span> Tilføj</button>
+  </section>
+
+  <!-- Add / edit: bottom sheet -->
+  <dialog id="composer" class="sheet">
+    <form id="entry-form" autocomplete="off">
+      <div class="sheet-head">
+        <h2 id="composer-title">Ny registrering</h2>
+        <button type="button" id="cancel-edit" class="icon-btn" aria-label="Luk">✕</button>
+      </div>
+      <label for="what" class="sr-only">Hvad spiste eller drak du?</label>
+      <textarea id="what" rows="2" placeholder="Hvad spiste eller drak du?"></textarea>
+
+      <div id="meals" class="chips scroll-row" role="group" aria-label="Måltid"></div>
       <div id="sev-row" class="sev-row" hidden>
-        <span class="muted small">Hvor slemt?</span>
+        <span class="muted-line">Hvor slemt?</span>
         <div id="sevs" class="seg" role="group" aria-label="Hvor slemt"></div>
       </div>
-      <label for="what">Hvad spiste eller drak du?</label>
-      <textarea id="what" rows="2" placeholder="F.eks. havregryn med blåbær og kaffe"></textarea>
-      <label for="t-h">Tidspunkt</label>
-      <input id="time" type="hidden">
-      <div class="trow">
-        <div class="tsel">
-          <select id="t-h" aria-label="Time"></select>
-          <span aria-hidden="true">:</span>
-          <select id="t-m" aria-label="Minut"></select>
-        </div>
+
+      <div class="opt-row">
+        <button type="button" class="opt" id="opt-time" aria-expanded="false"><span class="opt-ico">🕐</span><span id="opt-time-text">Nu</span></button>
+        <button type="button" class="opt" id="opt-kcal" aria-expanded="false"><span class="opt-ico">🔥</span><span id="opt-kcal-text">kcal</span></button>
+        <button type="button" class="opt" id="opt-note" aria-expanded="false"><span class="opt-ico">✎</span><span id="opt-note-text">Note</span></button>
+      </div>
+
+      <div id="time-box" class="opt-box" hidden>
+        <input id="time" type="hidden">
         <div class="tchips" role="group" aria-label="Hurtigt tidspunkt">
           <button type="button" data-dt="0">Nu</button>
           <button type="button" data-dt="-15">−15 min</button>
           <button type="button" data-dt="-30">−30 min</button>
           <button type="button" data-dt="-60">−1 t</button>
+          <button type="button" data-dt="-120">−2 t</button>
+        </div>
+        <div class="tsel">
+          <span class="muted-line">Præcist:</span>
+          <select id="t-h" aria-label="Time"></select>
+          <span aria-hidden="true">:</span>
+          <select id="t-m" aria-label="Minut"></select>
         </div>
       </div>
-      <div id="kcal-row" class="kcal-row">
-        <div>
-          <label for="kcal">Kalorier</label>
-          <span class="size-field"><input id="kcal" type="number" inputmode="numeric" min="0" step="1" placeholder="–"><small>kcal</small></span>
-        </div>
-        <button type="button" id="kcal-find">Find kcal</button>
-      </div>
-      <p id="kcal-hint" class="kcal-hint" aria-live="polite"></p>
-      <div id="kcal-panel" class="kcal-panel" hidden>
-        <div class="kcal-search" role="search">
-          <input id="kcal-q" type="search" enterkeyhint="search" placeholder="Søg fødevare eller produkt" aria-label="Søg kalorier">
-          <button type="button" id="kcal-go">Søg</button>
-        </div>
-        <p id="kcal-status" class="muted small"></p>
-        <ul id="kcal-results" class="kcal-results"></ul>
-        <div class="row"><button type="button" id="kcal-close">Luk</button></div>
-      </div>
-      <label for="note">Note (valgfri)</label>
-      <input id="note" type="text" placeholder="Sult, mæthed, humør, hvor du spiste…">
-      <div class="row">
-        <button type="button" id="cancel-edit" hidden>Annuller</button>
-        <button type="submit" id="save" class="primary">Gem</button>
-      </div>
-    </form>
 
-    <div class="section-head">
-      <h2 id="count">Dagens måltider</h2>
-      <button id="copy-day" class="link-btn" hidden>Kopiér</button>
-    </div>
-    <section id="fluid" class="fluid" aria-label="Væske" hidden>
-      <div class="fl-head">
-        <h3>Væske</h3>
-        <b id="fl-total"></b>
-      </div>
-      <div id="fl-bar" class="fl-bar" hidden><i id="fl-fill"></i></div>
-      <p id="fl-goal" class="fl-goal"></p>
-      <ul id="fl-list" class="fl-list"></ul>
-      <p id="fl-missing" class="fl-goal" hidden></p>
-    </section>
-    <section id="garmin" class="garmin" aria-label="Garmin" hidden>
-      <div class="g-energy">
-        <div><small>Spist</small><b id="g-eaten">–</b></div>
-        <div><small id="g-burned-label">Forbrændt</small><b id="g-burned">–</b></div>
-        <div><small>Balance</small><b id="g-balance">–</b></div>
-      </div>
-      <div id="g-acts" class="g-acts" hidden>
-        <h4>Dagens aktivitet</h4>
-        <ul id="g-act-list"></ul>
-      </div>
-      <dl class="g-stats">
-        <div><dt>Søvn</dt><dd id="g-sleep">–</dd></div>
-        <div><dt>Stress</dt><dd id="g-stress">–</dd></div>
-        <div><dt>Body Battery</dt><dd id="g-bb">–</dd></div>
-        <div><dt>Hvilepuls</dt><dd id="g-rhr">–</dd></div>
-        <div><dt>Skridt</dt><dd id="g-steps">–</dd></div>
-      </dl>
-      <div class="g-sync">
-        <span id="g-sync"></span>
-        <button type="button" id="g-refresh" class="link-btn">Opdater</button>
-      </div>
-      <p id="g-note" class="g-note"></p>
-    </section>
-    <section id="fructose" class="fructose" aria-live="polite" hidden>
-      <div class="fx-head">
-        <span id="fx-badge" class="fx-badge"></span>
-        <div>
-          <h3 id="fx-title"></h3>
-          <p id="fx-text" class="fx-text"></p>
+      <div id="kcal-box" class="opt-box" hidden>
+        <div id="kcal-row" class="kcal-row">
+          <span class="size-field"><input id="kcal" type="number" inputmode="numeric" min="0" step="1" placeholder="auto" aria-label="Kalorier"><small>kcal</small></span>
+          <button type="button" id="kcal-find">Find kcal</button>
+        </div>
+        <p id="kcal-hint" class="muted-line" aria-live="polite"></p>
+        <div id="kcal-panel" class="kcal-panel" hidden>
+          <div class="kcal-search" role="search">
+            <input id="kcal-q" type="search" enterkeyhint="search" placeholder="Søg fødevare eller produkt" aria-label="Søg kalorier">
+            <button type="button" id="kcal-go">Søg</button>
+          </div>
+          <p id="kcal-status" class="muted-line"></p>
+          <ul id="kcal-results" class="kcal-results"></ul>
+          <button type="button" id="kcal-close" class="link-btn">Luk søgning</button>
         </div>
       </div>
-      <ul id="fx-items" class="fx-items"></ul>
-      <p id="fx-safe" class="fx-safe" hidden></p>
-      <p id="fx-symptoms" class="fx-symptoms" hidden></p>
-      <details id="fx-patterns" class="fx-patterns">
-        <summary>Dine mønstre – de sidste 30 dage</summary>
-        <p id="fx-pat-sum" class="fx-text"></p>
-        <ul id="fx-pat-list" class="fx-pat-list"></ul>
-        <div id="fx-pat-garmin" class="fx-pat-garmin" hidden>
-          <h4>Søvn og stress</h4>
-          <p id="fx-pat-garmin-text" class="fx-text"></p>
-          <table id="fx-pat-garmin-table" class="g-table" hidden>
-            <thead><tr><th></th><th>Dage med mavesymptomer</th><th>Andre dage</th></tr></thead>
-            <tbody></tbody>
-          </table>
-        </div>
-      </details>
-      <p class="fx-foot">Vurderingen tæller kun fri fruktose og sorbitol og bygger på det, du har skrevet. Skjulte ingredienser i saucer o.l. kan den ikke se.</p>
-    </section>
-    <ol id="entries" class="timeline"></ol>
-    <p id="empty" class="empty" hidden>Intet noteret for denne dag endnu.</p>
-  </section>
+
+      <div id="note-box" class="opt-box" hidden>
+        <input id="note" type="text" placeholder="Sult, mæthed, humør, hvor du spiste…" aria-label="Note">
+      </div>
+
+      <button type="submit" id="save" class="primary wide">Gem</button>
+    </form>
+  </dialog>
 
   <!-- Menu -->
   <dialog id="menu">

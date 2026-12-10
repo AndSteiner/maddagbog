@@ -6,6 +6,8 @@ diary lives in **Home Assistant** as a to-do list (`todo.maddagbog`, from the
 
 ## Features
 
+- **Layout:** the day at a glance – four tiles (spist, forbrændt, væske, fruktose) that open their details, a sideways row of drink buttons, the day's log, and a "＋ Tilføj" button that opens a bottom sheet for adding or editing (text first; time, kcal and note behind small chips)
+
 - **Drikke** quick buttons: one tap adds a drink with the current time, e.g. "Kaffe (250 ml)", and shows today's count and total volume. "Ret" lets you rename, set the size, reorder or delete drink types; "＋ Ny" adds one
 - **Væske**: one card per day with total fluid, grouped (vand, kaffe og te, alkoholfri øl, sodavand og juice) and, with Garmin, progress towards your Garmin hydration goal. Drinks without a volume are listed separately
 - **Kalorier**: filled in automatically. The app estimates kcal from what you wrote (typical portions, quantities like "en skive", "2x750ml", "2/3 flaske", Danish compounds like "grydebrød") and shows it as "ca. 450 kcal", also for older entries. Type a number to override. "Find kcal" adds typical portions or searches packaged products in [Open Food Facts](https://world.openfoodfacts.org). Quick drinks can have a fixed kcal per serving
