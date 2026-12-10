@@ -14,13 +14,13 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=27";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=27";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal } from "./garmin.js?v=27";
+import { assessDay, patterns } from "./fructose.js?v=28";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=28";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal } from "./garmin.js?v=28";
 import {
   MEALS, SEVERITIES, SETTINGS_SUMMARY, mealOf, sevName, parseItem, toServiceData, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=27";
+} from "./diary.js?v=28";
 
 // ---------- local settings (per device) ----------
 const LS = {
@@ -413,6 +413,7 @@ el.note.addEventListener("input", updateOpts);
 // ---------- overview tiles ----------
 function tileSet(k, value, sub) {
   $(`t-${k}`).textContent = value;
+  if ((k === "eaten" || k === "burned") && value !== "–") $(`t-${k}`).insertAdjacentHTML("beforeend", ' <small class="unit">kcal</small>');
   $(`t-${k}-sub`).textContent = sub;
 }
 function tileFx(level, text, sub) {
@@ -471,7 +472,7 @@ function render() {
   const kcalDay = kc.reduce((s, k) => s + k.kcal, 0);
   const anyEst = kc.some((k) => k.est);
   el.count.textContent = list.length ? `${list.length} ${list.length === 1 ? "registrering" : "registreringer"}` : "";
-  tileSet("eaten", kc.length ? `${anyEst ? "≈" : ""}${kcalDay.toLocaleString("da-DK")}` : "–", "kcal");
+  tileSet("eaten", kc.length ? `${anyEst ? "≈" : ""}${kcalDay.toLocaleString("da-DK")}` : "–", "mad og drikke");
   el.copyDay.hidden = !list.length;
   el.empty.hidden = list.length > 0;
   el.entries.replaceChildren(...list.map(entryRow));
@@ -650,7 +651,7 @@ async function renderGarmin(force = false) {
   const isToday = day === today;
   set("g-burned-label", isToday ? "Forbrændt indtil nu" : "Forbrændt");
   set("g-burned", g.total != null ? g.total.toLocaleString("da-DK") : "–");
-  tileSet("burned", g.total != null ? g.total.toLocaleString("da-DK") : "–", isToday ? "kcal indtil nu" : "kcal");
+  tileSet("burned", g.total != null ? g.total.toLocaleString("da-DK") : "–", isToday ? "indtil nu" : "hele dagen");
   if (g.total != null && kc.length) {
     const bal = eaten - g.total;
     set("g-balance", `${bal > 0 ? "+" : bal < 0 ? "−" : ""}${Math.abs(bal).toLocaleString("da-DK")}`);
