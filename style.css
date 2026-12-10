@@ -280,3 +280,6 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 .tile { min-height: 64px; padding: 9px 12px; }
 .tile b { font-size: 1.2rem; }
 #quick-total { visibility: hidden; }
+.tile em { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tile em[data-sign="minus"], #g-balance[data-sign="minus"] { color: var(--green); }
+.tile em[data-sign="plus"], #g-balance[data-sign="plus"] { color: var(--amber); }

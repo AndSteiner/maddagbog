@@ -14,13 +14,13 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=24";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=24";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal } from "./garmin.js?v=24";
+import { assessDay, patterns } from "./fructose.js?v=25";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=25";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal } from "./garmin.js?v=25";
 import {
   MEALS, SEVERITIES, SETTINGS_SUMMARY, mealOf, sevName, parseItem, toServiceData, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=24";
+} from "./diary.js?v=25";
 
 // ---------- local settings (per device) ----------
 const LS = {
@@ -655,6 +655,8 @@ async function renderGarmin(force = false) {
     const bal = eaten - g.total;
     set("g-balance", `${bal > 0 ? "+" : bal < 0 ? "−" : ""}${Math.abs(bal).toLocaleString("da-DK")}`);
     $("g-balance").dataset.sign = bal > 0 ? "plus" : "minus";
+    const word = bal > 0 ? "overskud" : "underskud";
+    $("t-eaten-sub").innerHTML = bal === 0 ? "i balance" : `<em data-sign="${bal > 0 ? "plus" : "minus"}">${Math.abs(bal).toLocaleString("da-DK")}</em> ${word}`;
   } else { set("g-balance", "–"); delete $("g-balance").dataset.sign; }
   if (g.lastSync) {
     const d = new Date(g.lastSync);
