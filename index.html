@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=25">
+  <link rel="stylesheet" href="style.css?v=26">
 </head>
 <body>
   <!-- Setup screen: shown until we have a working connection -->
@@ -53,7 +53,7 @@
     <section class="overview" aria-label="Dagens overblik">
       <div class="tiles">
         <button type="button" class="tile" data-panel="energy" id="tile-eaten">
-          <small>Spist</small><b id="t-eaten">–</b><span id="t-eaten-sub">kcal</span>
+          <small>Indtaget</small><b id="t-eaten">–</b><span id="t-eaten-sub">kcal</span>
         </button>
         <button type="button" class="tile" data-panel="energy" id="tile-burned">
           <small>Forbrændt</small><b id="t-burned">–</b><span id="t-burned-sub">Garmin</span>
@@ -81,7 +81,7 @@
       <div class="panel" data-panel="energy" hidden>
         <section id="garmin" class="card garmin" aria-label="Garmin" hidden>
           <div class="g-energy">
-            <div><small>Spist</small><b id="g-eaten">–</b></div>
+            <div><small>Indtaget</small><b id="g-eaten">–</b></div>
             <div><small id="g-burned-label">Forbrændt</small><b id="g-burned">–</b></div>
             <div><small>Balance</small><b id="g-balance">–</b></div>
           </div>
@@ -263,6 +263,6 @@
 
   <div id="toast" class="toast" hidden><span id="toast-msg"></span><button id="toast-undo" class="link-btn" hidden>Fortryd</button></div>
 
-  <script type="module" src="app.js?v=25"></script>
+  <script type="module" src="app.js?v=26"></script>
 </body>
 </html>
