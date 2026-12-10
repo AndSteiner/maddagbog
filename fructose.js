@@ -11,7 +11,7 @@
 
 const RULES = [
   // ---------- fruit: excess fructose ----------
-  { w: ["æble"], not: ["æbleskive"], level: "høj", f: "Fruktose + sorbitol", why: "Æble har meget fri fruktose og sorbitol." },
+  { w: ["æble"], not: ["æbleskive", "æblecidereddike", "æbleeddike", "æble cider eddike", "æble-cidereddike", "æble eddike"], level: "høj", f: "Fruktose + sorbitol", why: "Æble har meget fri fruktose og sorbitol." },
   { w: ["pære", "pærer"], not: ["pæredansk"], level: "høj", f: "Fruktose + sorbitol", why: "Pære har meget fri fruktose og sorbitol." },
   { w: ["mango"], not: ["mangold"], level: "høj", f: "Fri fruktose", why: "Mango har meget fri fruktose." },
   { w: ["vandmelon"], level: "høj", f: "Fri fruktose", why: "Vandmelon har meget fri fruktose." },
@@ -43,7 +43,7 @@ const RULES = [
   // ---------- drinks ----------
   { w: ["dessertvin", "sødvin", "hedvin", "portvin"], level: "høj", f: "Fri fruktose", why: "Søde vine har overskud af fruktose." },
   { w: ["rom"], exact: true, level: "høj", f: "Fri fruktose", why: "Rom har overskud af fruktose." },
-  { w: ["cider"], level: "middel", f: "Fruktose + sorbitol", why: "Cider laves af æbler eller pærer." },
+  { w: ["cider"], not: ["cidereddike", "cider eddike"], level: "middel", f: "Fruktose + sorbitol", why: "Cider laves af æbler eller pærer." },
   { w: ["kombucha"], level: "middel", f: "Mulig fri fruktose", why: "Kombucha kan have fri fruktose, især med frugtjuice – hold dig til et lille glas." },
   { w: ["juice", "smoothie"], level: "middel", f: "Fri fruktose", why: "Juice og smoothies samler fruktose fra meget frugt." },
   { w: ["ingefærshot", "shot"], not: ["shotglas"], level: "middel", f: "Mulig fri fruktose", why: "Shots er tit lavet på æblejuice." },
