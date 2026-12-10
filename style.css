@@ -348,3 +348,15 @@ dialog { max-height: 90vh; overflow-y: auto; }
 .fl-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto 5em; gap: 10px; align-items: baseline; padding: 3px 0; font-size: .92rem; }
 .fl-list small { color: var(--muted); font-variant-numeric: tabular-nums; }
 .fl-list b { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; }
+
+/* time picker */
+.trow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tsel { display: flex; align-items: center; gap: 4px; }
+.tsel select { width: auto; min-width: 4.2em; padding: 10px 8px; font-variant-numeric: tabular-nums; }
+.tsel select:disabled { opacity: .5; }
+.tchips { display: flex; flex-wrap: wrap; gap: 6px; }
+.tchips button { border-radius: 999px; padding: 6px 12px; font-size: .85rem; min-height: 36px; }
+.entry textarea { margin-bottom: 2px; }
+/* day heading: no capitals, wraps nicely */
+.section-head { gap: 10px; }
+.section-head h2 { text-transform: none; letter-spacing: 0; font-size: .95rem; }

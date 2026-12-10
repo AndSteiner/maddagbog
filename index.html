@@ -76,14 +76,21 @@
         <span class="muted small">Hvor slemt?</span>
         <div id="sevs" class="seg" role="group" aria-label="Hvor slemt"></div>
       </div>
-      <div class="fields">
-        <div class="f-time">
-          <label for="time">Tidspunkt</label>
-          <input id="time" type="time">
+      <label for="what">Hvad spiste eller drak du?</label>
+      <textarea id="what" rows="2" placeholder="F.eks. havregryn med blåbær og kaffe"></textarea>
+      <label for="t-h">Tidspunkt</label>
+      <input id="time" type="hidden">
+      <div class="trow">
+        <div class="tsel">
+          <select id="t-h" aria-label="Time"></select>
+          <span aria-hidden="true">:</span>
+          <select id="t-m" aria-label="Minut"></select>
         </div>
-        <div class="f-what">
-          <label for="what">Hvad spiste eller drak du?</label>
-          <textarea id="what" rows="2" placeholder="F.eks. havregryn med blåbær og kaffe"></textarea>
+        <div class="tchips" role="group" aria-label="Hurtigt tidspunkt">
+          <button type="button" data-dt="0">Nu</button>
+          <button type="button" data-dt="-15">−15 min</button>
+          <button type="button" data-dt="-30">−30 min</button>
+          <button type="button" data-dt="-60">−1 t</button>
         </div>
       </div>
       <div id="kcal-row" class="kcal-row">
@@ -113,7 +120,7 @@
 
     <div class="section-head">
       <h2 id="count">Dagens måltider</h2>
-      <button id="copy-day" class="link-btn" hidden>Kopiér dagen</button>
+      <button id="copy-day" class="link-btn" hidden>Kopiér</button>
     </div>
     <section id="fluid" class="fluid" aria-label="Væske" hidden>
       <div class="fl-head">

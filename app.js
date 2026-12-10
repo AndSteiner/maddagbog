@@ -255,6 +255,39 @@ function fail(err) {
   subscribe().catch(() => {});
 }
 
+// ---------- time picker ----------
+// Two selects (hour, minute in 5-min steps) + quick buttons instead of the
+// phone's own clock dialog. The value lives in the hidden #time ("HH:MM" or "").
+const pad = (n) => String(n).padStart(2, "0");
+const tH = $("t-h"), tM = $("t-m");
+tH.innerHTML = '<option value="">–</option>' + Array.from({ length: 24 }, (_, h) => `<option value="${pad(h)}">${pad(h)}</option>`).join("");
+const MIN5 = Array.from({ length: 12 }, (_, i) => pad(i * 5));
+function fillMinutes(extra) {
+  const mins = extra && !MIN5.includes(extra) ? [...MIN5, extra].sort() : MIN5;
+  tM.innerHTML = mins.map((m) => `<option value="${m}">${m}</option>`).join("");
+}
+function setTime(v) {
+  el.time.value = v || "";
+  const [h, m] = (v || "").split(":");
+  fillMinutes(m);
+  tH.value = v ? h : "";
+  tM.value = v ? m : "00";
+  tM.disabled = !v;
+}
+function syncTime() {
+  if (!tH.value) { el.time.value = ""; tM.disabled = true; return; }
+  tM.disabled = false;
+  el.time.value = `${tH.value}:${tM.value || "00"}`;
+}
+tH.addEventListener("change", syncTime);
+tM.addEventListener("change", syncTime);
+document.querySelector(".tchips").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-dt]");
+  if (!b) return;
+  const d = new Date(Date.now() + Number(b.dataset.dt) * 60000);
+  setTime(`${pad(d.getHours())}:${pad(d.getMinutes())}`);
+});
+
 // ---------- form ----------
 function renderMeals() {
   el.meals.replaceChildren(...MEALS.map((m) => {
@@ -292,7 +325,7 @@ function resetForm() {
   el.kcal.value = "";
   el.kcalPanel.hidden = true;
   updateKcalHint();
-  el.time.value = day === ymd(new Date()) ? nowHM() : "";
+  setTime(day === ymd(new Date()) ? nowHM() : "");
   el.save.textContent = "Gem";
   el.cancelEdit.hidden = true;
 }
@@ -302,7 +335,7 @@ function startEdit(entry) {
   meal = entry.meal;
   sev = entry.sev || "let";
   renderMeals();
-  el.time.value = entry.time;
+  setTime(entry.time);
   el.what.value = entry.text;
   el.note.value = entry.note;
   el.kcal.value = entry.kcal ?? "";
@@ -346,7 +379,7 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function goDay(d) {
   day = d;
-  if (!editing) el.time.value = day === ymd(new Date()) ? nowHM() : "";
+  if (!editing) setTime(day === ymd(new Date()) ? nowHM() : "");
   render();
 }
 
