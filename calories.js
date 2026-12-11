@@ -77,6 +77,7 @@ const PORTIONS = [
   P("Juice", "25 cl", 110, "drik", "juice", { per100: 44, bottle: 1000, glass: 250 }),
   P("Leffe Bruin / Brune 0.0", "33 cl", 103, "drik", "leffe", { per100: 31, bottle: 330, glass: 330 , brand: true}),
   P("Warsteiner Fresh 0.0", "33 cl", 76, "drik", "warsteiner", { per100: 23, bottle: 330, glass: 330, brand: true }),
+  P("Caribia ginger beer", "33 cl", 188, "drik", "caribia gingerbeer", { per100: 57, bottle: 330, brand: true }),
   P("Whissin (fortyndet 1+3)", "50 ml + vand", 37, "drik", "whissin", { per100: 74, glass: 50 , brand: true}),
   P("Ronsin (fortyndet 1+2)", "67 ml + vand", 35, "drik", "ronsin", { per100: 52, glass: 67 , brand: true}),
   P("Tanqueray 0.0", "50 ml", 6, "drik", "tanqueray", { per100: 12, glass: 50 , brand: true}),
@@ -172,7 +173,7 @@ const ONLY_QTY = /^(?:[\d\s.,x×/]|\b(?:ml|cl|dl|l|g|kg|stk|stykker|kander?|flas
 // a dish, single ingredients are taken to be part of it and not counted again.
 export function estimateKcal(text) {
   const raw = norm(text).replace(/fried\s+rice/g, "friedrice").replace(/stegte\s+ris/g, "stegteris")
-    .replace(/bl[åa]\s*ring/g, "blåring").replace(/classic\s*0[.,]?0/g, "classicnulnul").replace(/[a-zæøå]*\s?juice/g, "juice").replace(/\(([^)]*)\)/g, " , $1 ");
+    .replace(/bl[åa]\s*ring/g, "blåring").replace(/classic\s*0[.,]?0/g, "classicnulnul").replace(/ginger\s+beer/g, "gingerbeer").replace(/[a-zæøå]*\s?juice/g, "juice").replace(/\(([^)]*)\)/g, " , $1 ");
   const chunks = raw.split(/,|\+|\n|;|\bog\b|\bmed\b/).map((c) => c.trim()).filter(Boolean);
   const found = [];
   for (const c of chunks) {
