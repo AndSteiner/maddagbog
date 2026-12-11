@@ -284,8 +284,10 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 .tile em[data-sign="plus"], #g-balance[data-sign="plus"] { color: var(--amber); }
 .tile b .unit { font-size: .8rem; font-weight: 400; color: var(--muted); align-self: flex-end; margin-bottom: 3px; }
 .week button { position: relative; }
-.week button.ran::after { content: "🏃"; position: absolute; bottom: 3px; right: 4px; font-size: .7rem; line-height: 1; }
-.tile em.run { color: var(--green); font-weight: 600; }
+.week button.ran::after { content: ""; position: absolute; bottom: 3px; right: 3px; width: 12px; height: 12px; background: var(--green); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13.49 5.48c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-3.6 13.9 1-4.4 2.1 2v6h2v-7.5l-2.1-2 .6-3c1.3 1.5 3.3 2.5 5.5 2.5v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1l-5.2 2.2v4.7h2v-3.4l1.8-.7-1.6 8.1-4.9-1-.4 2 7 1.4z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13.49 5.48c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-3.6 13.9 1-4.4 2.1 2v6h2v-7.5l-2.1-2 .6-3c1.3 1.5 3.3 2.5 5.5 2.5v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1l-5.2 2.2v4.7h2v-3.4l1.8-.7-1.6 8.1-4.9-1-.4 2 7 1.4z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.tile em.run { color: var(--green); font-weight: 600; display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.run-ico { width: 1.05em; height: 1.05em; fill: currentColor; flex: none; }
+#t-burned-sub, #t-eaten-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .day-title span, .day-title small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .day-title small:empty { display: block; visibility: hidden; }
 .day-title small:empty::before { content: "."; }

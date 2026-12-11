@@ -14,13 +14,13 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=40";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=40";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, runDays, runOf } from "./garmin.js?v=40";
+import { assessDay, patterns } from "./fructose.js?v=41";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=41";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, runDays, runOf } from "./garmin.js?v=41";
 import {
   MEALS, SEVERITIES, SETTINGS_SUMMARY, mealOf, sevName, parseItem, toServiceData, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=40";
+} from "./diary.js?v=41";
 
 // ---------- local settings (per device) ----------
 const LS = {
@@ -649,6 +649,16 @@ function saveGView() {
   });
 }
 
+// "Ran this day" line for the burned tile: runner icon, distance and the run's own calories.
+const RUN_ICON = '<svg class="run-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.49 5.48c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-3.6 13.9 1-4.4 2.1 2v6h2v-7.5l-2.1-2 .6-3c1.3 1.5 3.3 2.5 5.5 2.5v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1l-5.2 2.2v4.7h2v-3.4l1.8-.7-1.6 8.1-4.9-1-.4 2 7 1.4z"/></svg>';
+function runHtml(run) {
+  if (!run) return "";
+  const bits = [];
+  if (run.km) bits.push(`${run.km.toLocaleString("da-DK", { maximumFractionDigits: 1 })} km`);
+  if (run.kcal != null) bits.push(`${run.kcal.toLocaleString("da-DK")} kcal`);
+  return `<em class="run" aria-label="Løb ${bits.join(", ")}">${RUN_ICON}${bits.join(" · ") || "Løb"}</em>`;
+}
+
 // Fetch the Garmin numbers for a day the user is about to swipe to, so they are ready.
 async function prefetchGarmin(d) {
   const today = ymd(new Date());
@@ -656,11 +666,11 @@ async function prefetchGarmin(d) {
   try {
     const [g, acts] = await Promise.all([daySummary(conn, d, today), activitiesFor(conn, d)]);
     if (!g || gView.has(d)) return;
-    const km = runOf(acts);
+    const run = runOf(acts);
     gView.set(d, {
       burned: g.total != null ? g.total.toLocaleString("da-DK") : "–",
       burnedSub: d === today ? "indtil nu" : "hele dagen",
-      burnedHtml: km != null ? `<em class="run">🏃 Løb${km ? ` ${km.toLocaleString("da-DK", { maximumFractionDigits: 1 })} km` : ""}</em>` : "",
+      burnedHtml: runHtml(run),
       eatenSub: "",
     });
   } catch {}
@@ -683,7 +693,7 @@ async function renderGarmin(force = false) {
   renderActivities(acts);
   renderFluid();
   markRuns();
-  const ranKm = runOf(acts);
+  const run = runOf(acts);
   const set = (id, v) => { $(id).textContent = v; };
   if (!g) {
     tileSet("burned", "–", "ingen data");
@@ -696,7 +706,7 @@ async function renderGarmin(force = false) {
   set("g-burned-label", isToday ? "Forbrændt indtil nu" : "Forbrændt");
   set("g-burned", g.total != null ? g.total.toLocaleString("da-DK") : "–");
   tileSet("burned", g.total != null ? g.total.toLocaleString("da-DK") : "–", isToday ? "indtil nu" : "hele dagen");
-  if (ranKm != null) $("t-burned-sub").innerHTML = `<em class="run">🏃 Løb${ranKm ? ` ${ranKm.toLocaleString("da-DK", { maximumFractionDigits: 1 })} km` : ""}</em>`;
+  if (run) $("t-burned-sub").innerHTML = runHtml(run);
   if (g.total != null && kc.length) {
     const bal = eaten - g.total;
     set("g-balance", `${bal > 0 ? "+" : bal < 0 ? "−" : ""}${Math.abs(bal).toLocaleString("da-DK")}`);
@@ -1298,7 +1308,9 @@ function syncUp() {
   };
   main.addEventListener("pointerup", () => finish(false));
   main.addEventListener("pointercancel", () => finish(true));
-  main.addEventListener("lostpointercapture", () => { if (on) finish(false); });
+  // Only our own capture ending counts: taking over the touch from the element under the finger
+  // also fires this event there, and it bubbles up here.
+  main.addEventListener("lostpointercapture", (e) => { if (on && e.target === main) finish(false); });
 }
 
 // Refresh when the phone brings the app back from the background.
