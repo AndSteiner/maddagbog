@@ -14,13 +14,13 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=35";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=35";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, runDays, runOf } from "./garmin.js?v=35";
+import { assessDay, patterns } from "./fructose.js?v=36";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=36";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, runDays, runOf } from "./garmin.js?v=36";
 import {
   MEALS, SEVERITIES, SETTINGS_SUMMARY, mealOf, sevName, parseItem, toServiceData, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=35";
+} from "./diary.js?v=36";
 
 // ---------- local settings (per device) ----------
 const LS = {
@@ -649,6 +649,23 @@ function saveGView() {
   });
 }
 
+// Fetch the Garmin numbers for a day the user is about to swipe to, so they are ready.
+async function prefetchGarmin(d) {
+  const today = ymd(new Date());
+  if (!garminReady || !conn || d > today || gView.has(d)) return;
+  try {
+    const [g, acts] = await Promise.all([daySummary(conn, d, today), activitiesFor(conn, d)]);
+    if (!g || gView.has(d)) return;
+    const km = runOf(acts);
+    gView.set(d, {
+      burned: g.total != null ? g.total.toLocaleString("da-DK") : "–",
+      burnedSub: d === today ? "indtil nu" : "hele dagen",
+      burnedHtml: km != null ? `<em class="run">🏃 Løb${km ? ` ${km.toLocaleString("da-DK", { maximumFractionDigits: 1 })} km` : ""}</em>` : "",
+      eatenSub: "",
+    });
+  } catch {}
+}
+
 async function renderGarmin(force = false) {
   const box = $("garmin");
   if (!garminReady || !conn) { box.hidden = true; tileSet("burned", "–", "Garmin ikke forbundet"); return; }
@@ -688,6 +705,7 @@ async function renderGarmin(force = false) {
     $("t-eaten-sub").innerHTML = bal === 0 ? "i balance" : `<em data-sign="${bal > 0 ? "plus" : "minus"}">${Math.abs(bal).toLocaleString("da-DK")}</em> ${word}`;
   } else { set("g-balance", "–"); delete $("g-balance").dataset.sign; }
   saveGView();
+  prefetchGarmin(shiftDay(day, -1)); prefetchGarmin(shiftDay(day, 1));
   if (g.lastSync) {
     const d = new Date(g.lastSync);
     const hm = d.toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
@@ -1181,20 +1199,49 @@ function syncUp() {
 }
 
 // Swipe left/right anywhere on the day to change day (not on rows that scroll sideways).
-// The day follows the finger, then the new day slides in from the side.
+// Like a carousel: the next or previous day is drawn beside the current one and both follow the finger.
 {
   const main = $("main");
-  const parts = () => [main.querySelector(".overview"), main.querySelector(".quick"), main.querySelector(".log")];
-  const move = (x, anim) => parts().forEach((p) => {
-    if (!p) return;
-    p.style.transition = anim ? "transform .2s ease-out" : "none";
-    p.style.transform = x ? `translateX(${x}px)` : "";
-  });
-  let sx = 0, sy = 0, dx = 0, mode = null, on = false;
+  const GAP = 16;
+  const parts = () => [main.querySelector(".overview"), main.querySelector(".quick"), main.querySelector(".log")].filter(Boolean);
+  let peek = null, peekDir = 0;
+
+  // Draw a neighbouring day as a copy without ids: render it, copy it, render today's day back.
+  // It all happens before the screen repaints, so nothing flickers.
+  function buildPeek(dir) {
+    dropPeek();
+    const keep = day, ps = parts();
+    day = shiftDay(keep, dir);
+    render();
+    const box = document.createElement("div");
+    box.className = "peek";
+    box.setAttribute("aria-hidden", "true");
+    for (const p of parts()) box.append(p.cloneNode(true));
+    box.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
+    day = keep;
+    render();
+    const first = ps[0], last = ps[ps.length - 1];
+    const w = first.offsetWidth;
+    box.style.top = `${first.offsetTop}px`;
+    box.style.left = `${first.offsetLeft + dir * (w + GAP)}px`;
+    box.style.width = `${w}px`;
+    box.style.height = `${last.offsetTop + last.offsetHeight - first.offsetTop}px`;
+    main.append(box);
+    peek = box; peekDir = dir;
+  }
+  function dropPeek() { peek?.remove(); peek = null; peekDir = 0; }
+  function move(x, anim) {
+    for (const p of [...parts(), peek].filter(Boolean)) {
+      p.style.transition = anim ? "transform .22s cubic-bezier(.2,.7,.3,1)" : "none";
+      p.style.transform = x ? `translateX(${x}px)` : "";
+    }
+  }
+
+  let sx = 0, sy = 0, dx = 0, t0 = 0, mode = null, on = false, busy = false;
   main.addEventListener("touchstart", (e) => {
-    on = e.touches.length === 1 && !e.target.closest(".scroll-row, .quick-drinks, input, select, textarea, dialog, .g-table");
+    on = !busy && e.touches.length === 1 && !e.target.closest(".scroll-row, .quick-drinks, input, select, textarea, dialog, .g-table");
     if (!on) return;
-    sx = e.touches[0].clientX; sy = e.touches[0].clientY; dx = 0; mode = null;
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY; dx = 0; t0 = Date.now(); mode = null;
   }, { passive: true });
   main.addEventListener("touchmove", (e) => {
     if (!on) return;
@@ -1202,20 +1249,36 @@ function syncUp() {
     if (!mode && (Math.abs(x) > 10 || Math.abs(y) > 10)) mode = Math.abs(x) > Math.abs(y) * 1.5 ? "h" : "v";
     if (mode !== "h") return;
     dx = x;
-    move(dx * 0.6, false);
+    const dir = dx < 0 ? 1 : -1;
+    if (dir !== peekDir) buildPeek(dir);
+    move(dx, false);
   }, { passive: true });
-  const end = () => {
+  main.addEventListener("touchend", () => {
     if (!on) return;
     on = false;
-    if (mode !== "h") return;
-    if (Math.abs(dx) < 70) { move(0, true); return; }
-    const dir = dx < 0 ? 1 : -1;
-    goDay(shiftDay(day, dir));
-    move(dir * 40, false);           // new day starts a little to the side it comes from …
-    requestAnimationFrame(() => requestAnimationFrame(() => move(0, true))); // … and glides into place
-  };
-  main.addEventListener("touchend", end, { passive: true });
-  main.addEventListener("touchcancel", () => { if (on && mode === "h") move(0, true); on = false; }, { passive: true });
+    if (mode !== "h" || !peek) return;
+    const w = parts()[0].offsetWidth + GAP;
+    const flick = Math.abs(dx) > 40 && Math.abs(dx) / (Date.now() - t0) > 0.4;
+    if (Math.abs(dx) < w * 0.3 && !flick) {
+      busy = true;
+      move(0, true);
+      setTimeout(() => { dropPeek(); busy = false; }, 230);
+      return;
+    }
+    const dir = peekDir;
+    busy = true;
+    move(-dir * w, true);
+    setTimeout(() => {
+      move(0, false);
+      dropPeek();
+      goDay(shiftDay(day, dir));
+      busy = false;
+    }, 230);
+  }, { passive: true });
+  main.addEventListener("touchcancel", () => {
+    if (on && mode === "h") { move(0, true); setTimeout(dropPeek, 230); }
+    on = false;
+  }, { passive: true });
 }
 
 // Refresh when the phone brings the app back from the background.
