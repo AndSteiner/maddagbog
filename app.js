@@ -14,13 +14,13 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=42";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=42";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, runDays, runOf } from "./garmin.js?v=42";
+import { assessDay, patterns } from "./fructose.js?v=43";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=43";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, runDays, runOf } from "./garmin.js?v=43";
 import {
   MEALS, SEVERITIES, SETTINGS_SUMMARY, mealOf, sevName, parseItem, toServiceData, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=42";
+} from "./diary.js?v=43";
 
 // ---------- local settings (per device) ----------
 const LS = {
@@ -323,6 +323,7 @@ function resetForm() {
   if (editing) { meal = guessMeal(); renderMeals(); }
   editing = null;
   el.what.value = "";
+  el.what.style.height = "";
   el.note.value = "";
   el.kcal.value = "";
   el.kcalPanel.hidden = true;
@@ -343,6 +344,7 @@ function startEdit(entry) {
   renderMeals();
   setTime(entry.time);
   el.what.value = entry.text;
+  requestAnimationFrame(fitWhat);
   el.note.value = entry.note;
   el.kcal.value = entry.kcal ?? "";
   updateKcalHint();
@@ -377,6 +379,9 @@ function updateKcalHint() {
   if (typeof updateOpts === "function") updateOpts();
 }
 el.what.addEventListener("input", updateKcalHint);
+// The text field starts as one line and grows with the text.
+function fitWhat() { el.what.style.height = "auto"; el.what.style.height = `${el.what.scrollHeight + 2}px`; }
+el.what.addEventListener("input", fitWhat);
 el.kcal.addEventListener("input", updateKcalHint);
 el.what.addEventListener("keydown", (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key === "Enter") el.form.requestSubmit();
@@ -389,6 +394,9 @@ const composer = $("composer");
 // Editing: straight into the text.
 function openComposer() {
   if (!composer.open) composer.showModal();
+  // The meals are one sideways row: bring the chosen one into view.
+  const on = el.meals.querySelector('[aria-pressed="true"]');
+  if (on) el.meals.scrollLeft = Math.max(0, on.offsetLeft - el.meals.offsetLeft - 16);
   if (editing) setTimeout(() => el.what.focus(), 50);
   else { composer.scrollTop = 0; document.activeElement?.blur(); }
 }
