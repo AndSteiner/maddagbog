@@ -36,11 +36,14 @@ const PORTIONS = [
   P("Havregryn med mælk", "1 portion", 300, "ret", "havregryn grød havregrød"),
   P("Pommes frites", "1 portion", 400, "ret", "pommes fritter"),
   // ingredients / sides
-  P("Brød", "1 skive", 100, "del", "brød grydebrød surdejsbrød franskbrød toast skive", { count: 1 }),
-  P("Rugbrød", "1 skive", 100, "del", "rugbrød", { count: 1 }),
+  P("Brød", "1 skive", 100, "del", "brød grydebrød surdejsbrød franskbrød toast skive", { count: 1, g100: 250 }),
+  P("Rugbrød", "1 skive", 100, "del", "rugbrød", { count: 1, g100: 220 }),
+  P("Hønsesalat", "50 g", 110, "del", "hønsesalat kyllingesalat tunsalat rejesalat", { g100: 220 }),
+  P("Agurk", "4 skiver", 5, "del", "agurk agurker", { count: 4, g100: 12 }),
+  P("Tomat", "1 stk", 20, "del", "tomat tomater", { count: 1, g100: 18 }),
   P("Bolle", "1 stk", 180, "del", "bolle boller", { count: 1 }),
-  P("Pålæg (pølse)", "til 1 skive", 60, "del", "spegepølse salami rullepølse pålæg"),
-  P("Ost", "1 skive", 70, "del", "ost", { count: 1 }),
+  P("Pålæg (pølse)", "til 1 skive", 60, "del", "spegepølse salami rullepølse pålæg", { g100: 420 }),
+  P("Ost", "1 skive", 70, "del", "ost", { count: 1, g100: 350 }),
   P("Æg", "1 stk", 75, "del", "æg", { count: 1 }),
   P("Yoghurt / skyr", "200 g", 130, "del", "yoghurt skyr"),
   P("Laks", "150 g", 300, "del", "laks"),
@@ -129,6 +132,8 @@ function quantity(text) {
   const q = {};
   const vol = t.match(/(?:(\d+)\s*[x×]\s*)?(\d+(?:[.,]\d+)?)\s*(ml|cl|dl|l)(?![a-zæøå])/);
   if (vol) q.ml = parseFloat(vol[2].replace(",", ".")) * { ml: 1, cl: 10, dl: 100, l: 1000 }[vol[3]] * (vol[1] ? +vol[1] : 1);
+  const wt = t.match(/(\d+(?:[.,]\d+)?)\s*(g|gram|kg)(?![a-zæøå])/);
+  if (wt) q.g = parseFloat(wt[1].replace(",", ".")) * (wt[2] === "kg" ? 1000 : 1);
   const frac = t.match(/(\d+)\s*\/\s*(\d+)/);
   if (frac && +frac[2]) q.fraction = +frac[1] / +frac[2];
   if (/\bflaske|\bflasker/.test(t)) q.bottle = true;
@@ -136,7 +141,7 @@ function quantity(text) {
   const times = t.match(/(\d+(?:[.,]\d+)?)\s*(?:[x×]|stk|stykker|skiver|skive|kugler|kopper|kop|glas|flasker|flaske)(?![a-zæøå])/);
   const lead = t.match(/(?:^|[^a-zæøå\d/])(\d+(?:[.,]\d+)?)\s+[a-zæøå]/);
   if (times && !(vol && times.index === vol.index)) q.n = parseFloat(times[1].replace(",", "."));
-  else if (!vol && !frac && lead) q.n = parseFloat(lead[1].replace(",", "."));
+  else if (!vol && !frac && !wt && lead) q.n = parseFloat(lead[1].replace(",", "."));
   else {
     const w = (t.match(WORD) || []).find((x) => x in NUM_WORDS);
     if (w && !q.fraction) q.n = NUM_WORDS[w];
@@ -145,6 +150,7 @@ function quantity(text) {
 }
 
 function kcalFor(item, q) {
+  if (q.g != null && item.g100 != null && q.ml == null) return (item.g100 * q.g) / 100;
   if (item.per100 != null) {
     let ml = q.ml;
     if (ml == null && q.bottle && item.bottle) ml = item.bottle * (q.fraction ?? q.n ?? 1);
@@ -156,6 +162,9 @@ function kcalFor(item, q) {
   if (q.n != null) mult = item.count ? q.n / item.count : q.n;
   return item.kcal * mult;
 }
+
+// A piece of text that is only an amount, e.g. "2x750ml kander" – it belongs to the item before it.
+const ONLY_QTY = /^(?:[\d\s.,x×/]|\b(?:ml|cl|dl|l|g|kg|stk|stykker|kander?|flasker?|glas|kopper?|dåser?|portioner?)\b)*$/;
 
 // Estimate kcal for an entry text. Returns { kcal, parts: [{ name, kcal }] } or null.
 // Parts are split on commas, "og", "med", "+" and new lines. A part with only a
@@ -170,7 +179,7 @@ export function estimateKcal(text) {
     const item = bestItem(c);
     const q = quantity(c);
     if (item) found.push({ item, q });
-    else if (found.length && Object.keys(q).length) Object.assign(found[found.length - 1].q, q);
+    else if (found.length && Object.keys(q).length && ONLY_QTY.test(c)) Object.assign(found[found.length - 1].q, q);
   }
   if (!found.length) return null;
   const hasDish = found.some((f) => f.item.type === "ret");

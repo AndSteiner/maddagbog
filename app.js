@@ -14,13 +14,13 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=38";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=38";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, runDays, runOf } from "./garmin.js?v=38";
+import { assessDay, patterns } from "./fructose.js?v=39";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=39";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, runDays, runOf } from "./garmin.js?v=39";
 import {
   MEALS, SEVERITIES, SETTINGS_SUMMARY, mealOf, sevName, parseItem, toServiceData, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=38";
+} from "./diary.js?v=39";
 
 // ---------- local settings (per device) ----------
 const LS = {
