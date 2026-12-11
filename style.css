@@ -56,7 +56,6 @@ label { display: block; margin: 14px 0 6px; font-weight: 600; font-size: .9rem; 
 .day-title { border: 0; background: transparent; padding: 2px 6px; min-height: 0; text-align: left; display: flex; flex-direction: column; }
 .day-title span { font-size: 1.35rem; font-weight: 700; }
 .day-title small { color: var(--muted); font-size: .78rem; }
-.day-title small:empty { display: none; }
 .status { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); margin: 0 6px; }
 .status.online { background: var(--green); }
 .status.offline { background: var(--danger); }
@@ -287,3 +286,12 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 .week button { position: relative; }
 .week button.ran::after { content: "🏃"; position: absolute; bottom: 3px; right: 4px; font-size: .7rem; line-height: 1; }
 .tile em.run { color: var(--green); font-weight: 600; }
+.day-title span, .day-title small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.day-title small:empty { display: block; visibility: hidden; }
+.day-title small:empty::before { content: "."; }
+#main.slide-l .overview, #main.slide-l .log { animation: slide-l .22s ease-out; }
+#main.slide-r .overview, #main.slide-r .log { animation: slide-r .22s ease-out; }
+@keyframes slide-l { from { transform: translateX(24px); opacity: .4; } to { transform: none; opacity: 1; } }
+@keyframes slide-r { from { transform: translateX(-24px); opacity: .4; } to { transform: none; opacity: 1; } }
+.day-title { flex: 1; min-width: 0; }
+.appbar .spacer { flex: 0; }

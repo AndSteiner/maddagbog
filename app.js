@@ -14,13 +14,13 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=33";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=33";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, runDays, runOf } from "./garmin.js?v=33";
+import { assessDay, patterns } from "./fructose.js?v=34";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=34";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, runDays, runOf } from "./garmin.js?v=34";
 import {
   MEALS, SEVERITIES, SETTINGS_SUMMARY, mealOf, sevName, parseItem, toServiceData, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=33";
+} from "./diary.js?v=34";
 
 // ---------- local settings (per device) ----------
 const LS = {
@@ -432,6 +432,8 @@ document.querySelector(".tiles").addEventListener("click", (e) => {
 
 // ---------- rendering ----------
 const fLong = new Intl.DateTimeFormat("da-DK", { weekday: "long", day: "numeric", month: "long" });
+const fWdLong = new Intl.DateTimeFormat("da-DK", { weekday: "long" });
+const fDate = new Intl.DateTimeFormat("da-DK", { day: "numeric", month: "long", year: "numeric" });
 const fWd = new Intl.DateTimeFormat("da-DK", { weekday: "short" });
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -443,8 +445,11 @@ function goDay(d) {
 
 function render() {
   const today = ymd(new Date());
-  el.dayname.textContent = day === today ? "I dag" : day === shiftDay(today, -1) ? "I går" : cap(fLong.format(parseYmd(day)));
-  $("daydate").textContent = day === today || day === shiftDay(today, -1) ? cap(fLong.format(parseYmd(day))) : "";
+  // Always one line of title and one of date, so the page doesn't jump between days.
+  const dd = parseYmd(day);
+  const rel = day === today ? "I dag" : day === shiftDay(today, -1) ? "I går" : day === shiftDay(today, 1) ? "I morgen" : "";
+  el.dayname.textContent = rel || cap(fWdLong.format(dd));
+  $("daydate").textContent = rel ? cap(fLong.format(dd)) : fDate.format(dd);
 
   // Week strip (Monday–Sunday around the selected day)
   const counts = {};
@@ -1154,6 +1159,28 @@ function renderDrinkEditor() {
 // Disable the ↑ on the first row after moves/deletes.
 function syncUp() {
   [...el.quickEditList.children].forEach((li, i) => { li.querySelector("button").disabled = i === 0; });
+}
+
+// Swipe left/right anywhere on the day to change day (not on rows that scroll sideways).
+{
+  let sx = 0, sy = 0, st = 0, ok = false;
+  const main = $("main");
+  main.addEventListener("touchstart", (e) => {
+    const t = e.touches[0];
+    ok = e.touches.length === 1 && !e.target.closest(".scroll-row, .quick-drinks, input, select, textarea, dialog, .g-table");
+    sx = t.clientX; sy = t.clientY; st = Date.now();
+  }, { passive: true });
+  main.addEventListener("touchend", (e) => {
+    if (!ok) return;
+    ok = false;
+    const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2 || Date.now() - st > 600) return;
+    const next = shiftDay(day, dx < 0 ? 1 : -1);
+    main.classList.remove("slide-l", "slide-r");
+    void main.offsetWidth;
+    main.classList.add(dx < 0 ? "slide-l" : "slide-r");
+    goDay(next);
+  }, { passive: true });
 }
 
 // Refresh when the phone brings the app back from the background.
