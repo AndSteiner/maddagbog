@@ -16,6 +16,8 @@ const RULES = [
   { w: ["mango"], not: ["mangold"], level: "høj", f: "Fri fruktose", why: "Mango har meget fri fruktose." },
   { w: ["vandmelon"], level: "høj", f: "Fri fruktose", why: "Vandmelon har meget fri fruktose." },
   { w: ["kirsebær"], not: ["kirsebærtomat"], level: "høj", f: "Fruktose + sorbitol", why: "Kirsebær har både fri fruktose og sorbitol." },
+  { w: ["aronia", "surbær"], level: "høj", f: "Sorbitol", why: "Aronia (surbær) har meget sorbitol." },
+  { w: ["nordic grove", "nordicgrove"], level: "høj", f: "Sorbitol + fruktose", why: "København Kombucha Nordic Grove har aronia- og kirsebærjuice." },
   { w: ["figen", "figner"], level: "høj", f: "Fri fruktose", why: "Figner har meget fri fruktose." },
   { w: ["ronsin"], level: "høj", f: "Fruktose + sorbitol", why: "Ronsin indeholder 21,7 % æblejuice fra koncentrat." },
   { w: ["refreshingly light", "light tonic", "lys tonic"], level: "høj", f: "Fri fruktose", why: "Fever-Tree Refreshingly Light er sødet med ren fruktose." },
