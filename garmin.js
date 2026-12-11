@@ -106,6 +106,23 @@ export async function activitiesFor(conn, date, { force = false } = {}) {
     .sort((a, b) => (a.time < b.time ? -1 : 1));
 }
 
+const isRun = (t) => /running|trail_run|track_run/.test(t || "");
+
+// Days with a run among the recent activities Garmin has reported: Map date -> km.
+export function runDays() {
+  const m = new Map();
+  for (const a of actCache.list) {
+    if (!a.startTime || !isRun(a.activityType)) continue;
+    const d = localDate(a.startTime);
+    m.set(d, (m.get(d) || 0) + (a.distance ? a.distance / 1000 : 0));
+  }
+  return m;
+}
+export const runOf = (acts) => {
+  const runs = acts.filter((a) => isRun(a.type));
+  return runs.length ? runs.reduce((s, a) => s + (a.km || 0), 0) : null;
+};
+
 const TYPE_DA = { running: "Løb", walking: "Gang", cycling: "Cykling", swimming: "Svømning", hiking: "Vandretur", strength_training: "Styrketræning", indoor_cycling: "Indendørs cykling", treadmill_running: "Løbebånd", yoga: "Yoga" };
 export const activityType = (t) => TYPE_DA[t] || "";
 

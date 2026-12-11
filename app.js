@@ -14,13 +14,13 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=32";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=32";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal } from "./garmin.js?v=32";
+import { assessDay, patterns } from "./fructose.js?v=33";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=33";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, runDays, runOf } from "./garmin.js?v=33";
 import {
   MEALS, SEVERITIES, SETTINGS_SUMMARY, mealOf, sevName, parseItem, toServiceData, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=32";
+} from "./diary.js?v=33";
 
 // ---------- local settings (per device) ----------
 const LS = {
@@ -462,9 +462,11 @@ function render() {
     const dots = document.createElement("i");
     for (let k = 0; k < Math.min(n, 4); k++) dots.append(document.createElement("span"));
     b.append(wd, num, dots);
+    b.dataset.day = s;
     b.addEventListener("click", () => goDay(s));
     return b;
   }));
+  markRuns();
 
   // Timeline for the day
   const list = sortEntries(entries.filter((e) => e.date === day));
@@ -641,6 +643,8 @@ async function renderGarmin(force = false) {
   if (token !== garminToken) return; // a newer render took over
   renderActivities(acts);
   renderFluid();
+  markRuns();
+  const ranKm = runOf(acts);
   const set = (id, v) => { $(id).textContent = v; };
   if (!g) {
     tileSet("burned", "–", "ingen data");
@@ -652,6 +656,7 @@ async function renderGarmin(force = false) {
   set("g-burned-label", isToday ? "Forbrændt indtil nu" : "Forbrændt");
   set("g-burned", g.total != null ? g.total.toLocaleString("da-DK") : "–");
   tileSet("burned", g.total != null ? g.total.toLocaleString("da-DK") : "–", isToday ? "indtil nu" : "hele dagen");
+  if (ranKm != null) $("t-burned-sub").innerHTML = `<em class="run">🏃 Løb${ranKm ? ` ${ranKm.toLocaleString("da-DK", { maximumFractionDigits: 1 })} km` : ""}</em>`;
   if (g.total != null && kc.length) {
     const bal = eaten - g.total;
     set("g-balance", `${bal > 0 ? "+" : bal < 0 ? "−" : ""}${Math.abs(bal).toLocaleString("da-DK")}`);
@@ -671,6 +676,18 @@ async function renderGarmin(force = false) {
   set("g-rhr", g.rhr != null ? `${g.rhr} bpm` : "–");
   set("g-steps", g.steps != null ? g.steps.toLocaleString("da-DK") : "–");
   set("g-note", `Fra Garmin Connect. Forbrændt er hele dagens forbrug inkl. hvilestofskifte og aktiviteter.${isToday ? " Tallene er kun så nye som urets seneste synkronisering – åbn Garmin Connect-appen for at synkronisere nu." : ""}`);
+}
+
+// A small runner on the days in the week strip where Garmin has a run.
+function markRuns() {
+  if (!garminReady) return;
+  const runs = runDays();
+  for (const b of el.week.children) {
+    const km = runs.get(b.dataset.day);
+    b.classList.toggle("ran", km != null);
+    if (km != null) b.title = `Løb${km ? ` ${km.toLocaleString("da-DK", { maximumFractionDigits: 1 })} km` : ""}`;
+    else b.removeAttribute("title");
+  }
 }
 
 function renderActivities(acts) {
