@@ -6,7 +6,7 @@ diary lives in **Home Assistant** as a to-do list (`todo.maddagbog`, from the
 
 ## Features
 
-- **Layout:** the day at a glance – four tiles (indtaget, forbrændt, væske, fruktose) that open their details, a sideways row of drink buttons, the day's log, and a "＋ Tilføj" button that opens a bottom sheet for adding or editing (text first; time, kcal and note behind small chips)
+- **Layout:** the day at a glance – four tiles (indtaget, forbrændt, væske, fruktose) that open their details, the day's log (swipe left/right to change day), and a "＋ Tilføj" button that opens a bottom sheet: one-tap drink buttons at the top, or write an entry (time, kcal and note behind small chips)
 
 - **Drikke** quick buttons: one tap adds a drink with the current time, e.g. "Kaffe (250 ml)", and shows today's count and total volume. "Ret" lets you rename, set the size, reorder or delete drink types; "＋ Ny" adds one
 - **Væske**: one card per day with total fluid, grouped (vand, kaffe og te, alkoholfri øl, sodavand og juice) and, with Garmin, progress towards your Garmin hydration goal. Drinks without a volume are listed separately

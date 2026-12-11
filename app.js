@@ -14,13 +14,13 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=41";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=41";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, runDays, runOf } from "./garmin.js?v=41";
+import { assessDay, patterns } from "./fructose.js?v=42";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=42";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, runDays, runOf } from "./garmin.js?v=42";
 import {
   MEALS, SEVERITIES, SETTINGS_SUMMARY, mealOf, sevName, parseItem, toServiceData, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=41";
+} from "./diary.js?v=42";
 
 // ---------- local settings (per device) ----------
 const LS = {
@@ -330,6 +330,8 @@ function resetForm() {
   setTime(day === ymd(new Date()) ? nowHM() : "");
   el.save.textContent = "Gem";
   $("composer-title").textContent = "Ny registrering";
+  $("quick").hidden = false;
+  $("write-head").hidden = false;
   for (const k of ["time", "kcal", "note"]) toggleOpt(k, false);
   updateOpts();
 }
@@ -346,6 +348,8 @@ function startEdit(entry) {
   updateKcalHint();
   el.save.textContent = "Gem ændring";
   $("composer-title").textContent = "Ret registrering";
+  $("quick").hidden = true;
+  $("write-head").hidden = true;
   for (const k of ["time", "kcal", "note"]) toggleOpt(k, false);
   updateOpts();
   openComposer();
@@ -381,9 +385,12 @@ el.cancelEdit.addEventListener("click", () => { closeComposer(); resetForm(); })
 
 // ---------- composer (bottom sheet) ----------
 const composer = $("composer");
+// New entry: the drink buttons are at the top, so the keyboard stays down until the text field is tapped.
+// Editing: straight into the text.
 function openComposer() {
   if (!composer.open) composer.showModal();
-  setTimeout(() => el.what.focus(), 50);
+  if (editing) setTimeout(() => el.what.focus(), 50);
+  else { composer.scrollTop = 0; document.activeElement?.blur(); }
 }
 function closeComposer() { if (composer.open) composer.close(); }
 $("fab").addEventListener("click", () => { resetForm(); openComposer(); });
@@ -1140,6 +1147,7 @@ async function quickAdd(d, btn) {
   // No kcal set for this drink: leave it to the automatic estimate.
   btn?.classList.add("pop");
   setTimeout(() => btn?.classList.remove("pop"), 250);
+  setTimeout(() => { if (!editingDrinks && el.quickNew.hidden) closeComposer(); }, 180);
   const sendWater = garminReady && hydrationSync && d.ml;
   const stamp = `${date}T${entry.time || "12:00"}:00`;
   try {

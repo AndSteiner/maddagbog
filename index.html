@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=41">
+  <link rel="stylesheet" href="style.css?v=42">
 </head>
 <body>
   <!-- Setup screen: shown until we have a working connection -->
@@ -131,25 +131,6 @@
     </section>
 
     <!-- Quick drinks: one row that scrolls sideways -->
-    <section class="quick" aria-label="Hurtig drikke">
-      <div class="row-head">
-        <h2>Drik</h2>
-        <span id="quick-total" class="muted-line"></span>
-        <button type="button" id="quick-edit" class="link-btn">Ret</button>
-      </div>
-      <div id="quick-drinks" class="quick-drinks"></div>
-      <div id="quick-editor" class="card quick-editor" hidden>
-        <ul id="quick-edit-list" class="quick-edit-list"></ul>
-        <button type="button" id="quick-edit-done" class="primary wide">Færdig</button>
-      </div>
-      <form id="quick-new" class="card quick-new" autocomplete="off" hidden>
-        <input id="quick-new-name" type="text" placeholder="Navn, f.eks. Summer Haze" aria-label="Ny drikkevare" required>
-        <span class="size-field"><input id="quick-new-size" type="number" inputmode="numeric" min="0" step="10" placeholder="250" aria-label="Størrelse i ml"><small>ml</small></span>
-        <span class="size-field"><input id="quick-new-kcal" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="Kalorier pr. portion"><small>kcal</small></span>
-        <button type="button" id="quick-new-cancel">Annuller</button>
-        <button type="submit" class="primary">Tilføj</button>
-      </form>
-    </section>
 
     <!-- The day's log -->
     <section class="log">
@@ -167,11 +148,31 @@
 
   <!-- Add / edit: bottom sheet -->
   <dialog id="composer" class="sheet">
+    <div class="sheet-head">
+      <h2 id="composer-title">Ny registrering</h2>
+      <button type="button" id="cancel-edit" class="icon-btn" aria-label="Luk">✕</button>
+    </div>
+      <section class="quick" id="quick" aria-label="Drik med ét tryk">
+        <div class="row-head">
+          <h2>Drik</h2>
+          <span id="quick-total" class="muted-line"></span>
+          <button type="button" id="quick-edit" class="link-btn">Ret</button>
+        </div>
+        <div id="quick-drinks" class="quick-drinks"></div>
+        <div id="quick-editor" class="card quick-editor" hidden>
+          <ul id="quick-edit-list" class="quick-edit-list"></ul>
+          <button type="button" id="quick-edit-done" class="primary wide">Færdig</button>
+        </div>
+        <form id="quick-new" class="card quick-new" autocomplete="off" hidden>
+          <input id="quick-new-name" type="text" placeholder="Navn, f.eks. Summer Haze" aria-label="Ny drikkevare" required>
+          <span class="size-field"><input id="quick-new-size" type="number" inputmode="numeric" min="0" step="10" placeholder="250" aria-label="Størrelse i ml"><small>ml</small></span>
+          <span class="size-field"><input id="quick-new-kcal" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="Kalorier pr. portion"><small>kcal</small></span>
+          <button type="button" id="quick-new-cancel">Annuller</button>
+          <button type="submit" class="primary">Tilføj</button>
+        </form>
+      </section>
     <form id="entry-form" autocomplete="off">
-      <div class="sheet-head">
-        <h2 id="composer-title">Ny registrering</h2>
-        <button type="button" id="cancel-edit" class="icon-btn" aria-label="Luk">✕</button>
-      </div>
+      <p id="write-head" class="write-head">Eller skriv selv</p>
       <label for="what" class="sr-only">Hvad spiste eller drak du?</label>
       <textarea id="what" rows="2" placeholder="Hvad spiste eller drak du?"></textarea>
 
@@ -263,6 +264,6 @@
 
   <div id="toast" class="toast" hidden><span id="toast-msg"></span><button id="toast-undo" class="link-btn" hidden>Fortryd</button></div>
 
-  <script type="module" src="app.js?v=41"></script>
+  <script type="module" src="app.js?v=42"></script>
 </body>
 </html>
