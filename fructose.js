@@ -45,7 +45,8 @@ const RULES = [
   { w: ["rom"], exact: true, level: "høj", f: "Fri fruktose", why: "Rom har overskud af fruktose." },
   { w: ["cider"], not: ["cidereddike", "cider eddike"], level: "middel", f: "Fruktose + sorbitol", why: "Cider laves af æbler eller pærer." },
   { w: ["kombucha"], level: "middel", f: "Mulig fri fruktose", why: "Kombucha kan have fri fruktose, især med frugtjuice – hold dig til et lille glas." },
-  { w: ["juice", "smoothie"], level: "middel", f: "Fri fruktose", why: "Juice og smoothies samler fruktose fra meget frugt." },
+  { w: ["appelsinjuice", "appelsin juice", "appelsinsaft", "grapejuice", "grape juice", "grapefrugtjuice", "mandarinjuice", "clementinjuice", "citronjuice", "citronsaft", "limejuice", "limesaft"], level: "lav", big: "middel", f: "Fruktose (i balance)", why: "Citrusjuice har fruktose og glukose i balance og ingen sorbitol – et lille glas (1–1,5 dl) er fint, store glas giver meget fruktose på én gang." },
+  { w: ["juice", "smoothie"], not: ["appelsinjuice", "appelsin juice", "appelsinsaft", "grapejuice", "grape juice", "grapefrugtjuice", "mandarinjuice", "clementinjuice", "citronjuice", "citronsaft", "limejuice", "limesaft"], level: "middel", f: "Fri fruktose", why: "Juice og smoothies samler fruktose fra meget frugt." },
   { w: ["ingefærshot", "shot"], not: ["shotglas"], level: "middel", f: "Mulig fri fruktose", why: "Shots er tit lavet på æblejuice." },
   // ---------- dried / processed fruit ----------
   { w: ["rosin", "daddel", "dadler", "tørret frugt", "tørrede", "tranebær"], level: "middel", f: "Fri fruktose", why: "Tørret frugt er koncentreret fruktose." },
@@ -70,7 +71,7 @@ const SAFE = [
 const LETTER = "a-zæøåäöüé";
 // Portion words right before the food (at most one word in between: "lidt frisk avocado").
 const PORTION_DOWN = new RegExp(`(?:^|[^${LETTER}])(lidt|en smule|smule|en skive|skive|skiver|et stykke|lille|små|halv|1/2|1/4|kvart|en spsk|1 spsk|en tsk)\\s+(?:[${LETTER}-]+\\s+)?$`, "i");
-const PORTION_UP = new RegExp(`(?:^|[^${LETTER}])(meget|masser af|stor|store|hel|helt|hele|2|3|4|to|tre|fire|dobbelt)\\s+(?:[${LETTER}-]+\\s+)?$`, "i");
+const PORTION_UP = new RegExp(`(?:^|[^${LETTER}])(meget|masser af|stor|stort|store|hel|helt|hele|2|3|4|to|tre|fire|dobbelt)\\s+(?:[${LETTER}-]+\\s+)?$`, "i");
 
 const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const compile = (r) => ({
@@ -117,10 +118,25 @@ export function matchText(text, own = []) {
   return { hits: hits.filter((h) => h.level !== "lav"), small: hits.filter((h) => h.level === "lav"), safe };
 }
 
+// A volume of 2.5 dl or more written just before the word ("3 dl", "33 cl", "0,5 l").
+function bigVolume(text, at) {
+  const v = text.slice(Math.max(0, at - 20), at + 1).match(/(\d+(?:[.,]\d+)?)\s*(ml|cl|dl|l)\b[^\d]*$/);
+  if (!v) return null;
+  const ml = parseFloat(v[1].replace(",", ".")) * { ml: 1, cl: 10, dl: 100, l: 1000 }[v[2]];
+  return ml >= 250;
+}
+
+// For drinks: a written volume decides; without one, words like "stort glas" do.
+function bigPortion(before, text, at) {
+  const big = bigVolume(text, at);
+  return big === null ? PORTION_UP.test(before) : big;
+}
+
 function hitFrom(r, m, text) {
   const before = text.slice(Math.max(0, m.index - 30), m.index + m[1].length);
   let level = r.level, portion = "";
   if (!r.own && PORTION_DOWN.test(before)) { level = shift(level, -1); portion = "lille portion"; }
+  else if (!r.own && r.big && bigPortion(before, text, m.index)) { level = r.big; portion = "stort glas"; }
   else if (!r.own && level === "middel" && PORTION_UP.test(before)) { level = "høj"; portion = "stor portion"; }
   return { word: m[2], level, factor: r.f, why: r.why, portion, own: !!r.own };
 }
