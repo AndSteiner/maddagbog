@@ -14,13 +14,13 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=31";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=31";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal } from "./garmin.js?v=31";
+import { assessDay, patterns } from "./fructose.js?v=32";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=32";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal } from "./garmin.js?v=32";
 import {
   MEALS, SEVERITIES, SETTINGS_SUMMARY, mealOf, sevName, parseItem, toServiceData, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=31";
+} from "./diary.js?v=32";
 
 // ---------- local settings (per device) ----------
 const LS = {
@@ -1139,9 +1139,25 @@ function syncUp() {
   [...el.quickEditList.children].forEach((li, i) => { li.querySelector("button").disabled = i === 0; });
 }
 
-// Resubscribe when the phone wakes the app back up.
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && conn?.connected) { subscribe().catch(() => {}); render(); }
+// Refresh when the phone brings the app back from the background.
+// Away a long time (and not mid-entry): reload the whole app, which also picks up a new version.
+// Away a short while: reconnect, reload the diary and Garmin, and jump to today if the date changed.
+let hiddenAt = 0, hiddenDay = null;
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState === "hidden") { hiddenAt = Date.now(); hiddenDay = day === ymd(new Date()) ? day : null; return; }
+  if (!hiddenAt) return;
+  const away = Date.now() - hiddenAt;
+  hiddenAt = 0;
+  if (away < 15000) return;
+  if (away > 5 * 60000 && !composer.open && !document.querySelector("#menu[open]")) { location.reload(); return; }
+  if (hiddenDay && hiddenDay !== ymd(new Date())) goDay(ymd(new Date()));
+  try {
+    if (conn && !conn.connected) conn.reconnect(true);
+    else if (conn) await subscribe();
+  } catch {}
+  render();
+  if (garminReady) renderGarmin(true).catch(() => {});
+  navigator.serviceWorker?.getRegistration().then((r) => r?.update()).catch(() => {});
 });
 
 if ("serviceWorker" in navigator) {
