@@ -77,7 +77,7 @@ label { display: block; margin: 14px 0 6px; font-weight: 600; font-size: .9rem; 
 .tile > span { color: var(--muted); font-size: .75rem; }
 .tile.active { border-color: var(--text); }
 .tile-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--surface-2); }
-.tile-bar i { display: block; height: 100%; width: 0; background: var(--blue); transition: width .3s; }
+.tile-bar i { display: block; height: 100%; width: 0; background: var(--blue); }
 .tile[data-panel="fluid"] b { color: var(--blue); }
 .fx-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
 .tile[data-panel="fructose"][data-level="lav"] .fx-dot { background: var(--green); }

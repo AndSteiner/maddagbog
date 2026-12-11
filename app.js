@@ -14,13 +14,13 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=36";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=36";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, runDays, runOf } from "./garmin.js?v=36";
+import { assessDay, patterns } from "./fructose.js?v=37";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=37";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, runDays, runOf } from "./garmin.js?v=37";
 import {
   MEALS, SEVERITIES, SETTINGS_SUMMARY, mealOf, sevName, parseItem, toServiceData, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=36";
+} from "./diary.js?v=37";
 
 // ---------- local settings (per device) ----------
 const LS = {
@@ -1076,6 +1076,22 @@ function renderQuick() {
   el.quickDrinks.hidden = editingDrinks;
   el.quickEditor.hidden = !editingDrinks;
   if (editingDrinks) return;
+  // Same buttons as last time: only update the counts, so the row doesn't flicker or jump when changing day.
+  const sig = JSON.stringify(drinks.map((d) => [d.name, d.ml, d.kcal]));
+  if (el.quickDrinks.dataset.sig === sig && el.quickDrinks.children.length === drinks.length + 1) {
+    drinks.forEach((d, i) => {
+      const b = el.quickDrinks.children[i];
+      const n = todays.filter((e) => isDrink(e.text, d.name)).length;
+      b.setAttribute("aria-label", `Tilføj ${drinkText(d)}${n ? `, ${n} i dag` : ""}`);
+      let c = b.querySelector("b");
+      if (n) {
+        if (!c) { c = document.createElement("b"); b.querySelector("i").before(c); }
+        if (c.textContent !== `×${n}`) c.textContent = `×${n}`;
+      } else c?.remove();
+    });
+    return;
+  }
+  el.quickDrinks.dataset.sig = sig;
   el.quickDrinks.replaceChildren(
     ...drinks.map((d) => {
       const n = todays.filter((e) => isDrink(e.text, d.name)).length;
