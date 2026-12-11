@@ -14,13 +14,13 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=34";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=34";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, runDays, runOf } from "./garmin.js?v=34";
+import { assessDay, patterns } from "./fructose.js?v=35";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=35";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, runDays, runOf } from "./garmin.js?v=35";
 import {
   MEALS, SEVERITIES, SETTINGS_SUMMARY, mealOf, sevName, parseItem, toServiceData, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=34";
+} from "./diary.js?v=35";
 
 // ---------- local settings (per device) ----------
 const LS = {
@@ -480,6 +480,13 @@ function render() {
   const anyEst = kc.some((k) => k.est);
   el.count.textContent = list.length ? `${list.length} ${list.length === 1 ? "registrering" : "registreringer"}` : "";
   tileSet("eaten", kc.length ? `${anyEst ? "≈" : ""}${kcalDay.toLocaleString("da-DK")}` : "–", "mad og drikke");
+  // Show the last known Garmin numbers for this day at once, so the tiles don't flash while they load.
+  const gv = gView.get(day);
+  if (gv) {
+    tileSet("burned", gv.burned, gv.burnedSub);
+    if (gv.burnedHtml) $("t-burned-sub").innerHTML = gv.burnedHtml;
+    if (gv.eatenSub && kc.length) $("t-eaten-sub").innerHTML = gv.eatenSub;
+  } else if (garminReady) tileSet("burned", "…", "");
   el.copyDay.hidden = !list.length;
   el.empty.hidden = list.length > 0;
   el.entries.replaceChildren(...list.map(entryRow));
@@ -632,6 +639,16 @@ function renderFluid() {
 
 // ---------- Garmin ----------
 let garminToken = 0;
+const gView = new Map(); // day -> what the Garmin part of the tiles last showed
+function saveGView() {
+  gView.set(day, {
+    burned: $("t-burned").firstChild?.textContent?.trim() || "–",
+    burnedSub: $("t-burned-sub").textContent,
+    burnedHtml: $("t-burned-sub").querySelector("em") ? $("t-burned-sub").innerHTML : "",
+    eatenSub: $("t-eaten-sub").querySelector("em") ? $("t-eaten-sub").innerHTML : "",
+  });
+}
+
 async function renderGarmin(force = false) {
   const box = $("garmin");
   if (!garminReady || !conn) { box.hidden = true; tileSet("burned", "–", "Garmin ikke forbundet"); return; }
@@ -655,6 +672,7 @@ async function renderGarmin(force = false) {
     tileSet("burned", "–", "ingen data");
     ["g-burned", "g-balance", "g-sleep", "g-stress", "g-bb", "g-rhr", "g-steps"].forEach((id) => set(id, "–"));
     set("g-note", "Ingen Garmin-data for denne dag endnu.");
+    saveGView();
     return;
   }
   const isToday = day === today;
@@ -669,6 +687,7 @@ async function renderGarmin(force = false) {
     const word = bal > 0 ? "overskud" : "underskud";
     $("t-eaten-sub").innerHTML = bal === 0 ? "i balance" : `<em data-sign="${bal > 0 ? "plus" : "minus"}">${Math.abs(bal).toLocaleString("da-DK")}</em> ${word}`;
   } else { set("g-balance", "–"); delete $("g-balance").dataset.sign; }
+  saveGView();
   if (g.lastSync) {
     const d = new Date(g.lastSync);
     const hm = d.toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
@@ -1162,25 +1181,41 @@ function syncUp() {
 }
 
 // Swipe left/right anywhere on the day to change day (not on rows that scroll sideways).
+// The day follows the finger, then the new day slides in from the side.
 {
-  let sx = 0, sy = 0, st = 0, ok = false;
   const main = $("main");
+  const parts = () => [main.querySelector(".overview"), main.querySelector(".quick"), main.querySelector(".log")];
+  const move = (x, anim) => parts().forEach((p) => {
+    if (!p) return;
+    p.style.transition = anim ? "transform .2s ease-out" : "none";
+    p.style.transform = x ? `translateX(${x}px)` : "";
+  });
+  let sx = 0, sy = 0, dx = 0, mode = null, on = false;
   main.addEventListener("touchstart", (e) => {
-    const t = e.touches[0];
-    ok = e.touches.length === 1 && !e.target.closest(".scroll-row, .quick-drinks, input, select, textarea, dialog, .g-table");
-    sx = t.clientX; sy = t.clientY; st = Date.now();
+    on = e.touches.length === 1 && !e.target.closest(".scroll-row, .quick-drinks, input, select, textarea, dialog, .g-table");
+    if (!on) return;
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY; dx = 0; mode = null;
   }, { passive: true });
-  main.addEventListener("touchend", (e) => {
-    if (!ok) return;
-    ok = false;
-    const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
-    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2 || Date.now() - st > 600) return;
-    const next = shiftDay(day, dx < 0 ? 1 : -1);
-    main.classList.remove("slide-l", "slide-r");
-    void main.offsetWidth;
-    main.classList.add(dx < 0 ? "slide-l" : "slide-r");
-    goDay(next);
+  main.addEventListener("touchmove", (e) => {
+    if (!on) return;
+    const t = e.touches[0], x = t.clientX - sx, y = t.clientY - sy;
+    if (!mode && (Math.abs(x) > 10 || Math.abs(y) > 10)) mode = Math.abs(x) > Math.abs(y) * 1.5 ? "h" : "v";
+    if (mode !== "h") return;
+    dx = x;
+    move(dx * 0.6, false);
   }, { passive: true });
+  const end = () => {
+    if (!on) return;
+    on = false;
+    if (mode !== "h") return;
+    if (Math.abs(dx) < 70) { move(0, true); return; }
+    const dir = dx < 0 ? 1 : -1;
+    goDay(shiftDay(day, dir));
+    move(dir * 40, false);           // new day starts a little to the side it comes from …
+    requestAnimationFrame(() => requestAnimationFrame(() => move(0, true))); // … and glides into place
+  };
+  main.addEventListener("touchend", end, { passive: true });
+  main.addEventListener("touchcancel", () => { if (on && mode === "h") move(0, true); on = false; }, { passive: true });
 }
 
 // Refresh when the phone brings the app back from the background.
