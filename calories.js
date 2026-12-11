@@ -38,7 +38,7 @@ const PORTIONS = [
   // ingredients / sides
   P("Brød", "1 skive", 100, "del", "brød grydebrød surdejsbrød franskbrød toast skive", { count: 1, g100: 250 }),
   P("Rugbrød", "1 skive", 100, "del", "rugbrød", { count: 1, g100: 220 }),
-  P("Hønsesalat", "50 g", 110, "del", "hønsesalat kyllingesalat tunsalat rejesalat", { g100: 220 }),
+  P("Hønsesalat", "50 g", 95, "del", "hønsesalat kyllingesalat tunsalat rejesalat", { g100: 191 }),
   P("Agurk", "4 skiver", 5, "del", "agurk agurker", { count: 4, g100: 12 }),
   P("Tomat", "1 stk", 20, "del", "tomat tomater", { count: 1, g100: 18 }),
   P("Bolle", "1 stk", 180, "del", "bolle boller", { count: 1 }),
