@@ -14,13 +14,13 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=37";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=37";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, runDays, runOf } from "./garmin.js?v=37";
+import { assessDay, patterns } from "./fructose.js?v=38";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=38";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, runDays, runOf } from "./garmin.js?v=38";
 import {
   MEALS, SEVERITIES, SETTINGS_SUMMARY, mealOf, sevName, parseItem, toServiceData, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=37";
+} from "./diary.js?v=38";
 
 // ---------- local settings (per device) ----------
 const LS = {
@@ -1249,40 +1249,45 @@ function syncUp() {
   function move(x, anim) {
     for (const p of [...parts(), peek].filter(Boolean)) {
       p.style.transition = anim ? "transform .22s cubic-bezier(.2,.7,.3,1)" : "none";
-      p.style.transform = x ? `translateX(${x}px)` : "";
+      p.style.transform = `translateX(${x}px)`;
     }
   }
 
-  let sx = 0, sy = 0, dx = 0, t0 = 0, mode = null, on = false, busy = false;
-  main.addEventListener("touchstart", (e) => {
-    on = !busy && e.touches.length === 1 && !e.target.closest(".scroll-row, .quick-drinks, input, select, textarea, dialog, .g-table");
+  // Pointer events with capture: drawing the neighbour day replaces the element under the finger,
+  // and with plain touch events the rest of the gesture would then be lost (the day got stuck halfway).
+  let sx = 0, sy = 0, dx = 0, t0 = 0, mode = null, on = false, busy = false, pid = null;
+  main.addEventListener("pointerdown", (e) => {
+    on = e.pointerType === "touch" && e.isPrimary && !busy && !e.target.closest(".scroll-row, .quick-drinks, input, select, textarea, dialog, .g-table");
     if (!on) return;
-    sx = e.touches[0].clientX; sy = e.touches[0].clientY; dx = 0; t0 = Date.now(); mode = null;
-  }, { passive: true });
-  main.addEventListener("touchmove", (e) => {
-    if (!on) return;
-    const t = e.touches[0], x = t.clientX - sx, y = t.clientY - sy;
-    if (!mode && (Math.abs(x) > 10 || Math.abs(y) > 10)) mode = Math.abs(x) > Math.abs(y) * 1.5 ? "h" : "v";
+    sx = e.clientX; sy = e.clientY; dx = 0; t0 = Date.now(); mode = null; pid = e.pointerId;
+  });
+  main.addEventListener("pointermove", (e) => {
+    if (!on || e.pointerId !== pid) return;
+    const x = e.clientX - sx, y = e.clientY - sy;
+    if (!mode && (Math.abs(x) > 10 || Math.abs(y) > 10)) {
+      mode = Math.abs(x) > Math.abs(y) * 1.5 ? "h" : "v";
+      if (mode === "h") { try { main.setPointerCapture(pid); } catch {} } else { on = false; return; }
+    }
     if (mode !== "h") return;
     dx = x;
     const dir = dx < 0 ? 1 : -1;
     if (dir !== peekDir) buildPeek(dir);
     move(dx, false);
-  }, { passive: true });
-  main.addEventListener("touchend", () => {
+  });
+  const finish = (cancel) => {
     if (!on) return;
     on = false;
-    if (mode !== "h" || !peek) return;
+    try { main.releasePointerCapture(pid); } catch {}
+    if (mode !== "h" || !peek) { if (peek) dropPeek(); move(0, false); return; }
     const w = parts()[0].offsetWidth + GAP;
-    const flick = Math.abs(dx) > 40 && Math.abs(dx) / (Date.now() - t0) > 0.4;
-    if (Math.abs(dx) < w * 0.3 && !flick) {
-      busy = true;
+    const flick = Math.abs(dx) > 40 && Math.abs(dx) / Math.max(1, Date.now() - t0) > 0.4;
+    busy = true;
+    if (cancel || (Math.abs(dx) < w * 0.3 && !flick)) {
       move(0, true);
       setTimeout(() => { dropPeek(); busy = false; }, 230);
       return;
     }
     const dir = peekDir;
-    busy = true;
     move(-dir * w, true);
     setTimeout(() => {
       move(0, false);
@@ -1290,11 +1295,10 @@ function syncUp() {
       goDay(shiftDay(day, dir));
       busy = false;
     }, 230);
-  }, { passive: true });
-  main.addEventListener("touchcancel", () => {
-    if (on && mode === "h") { move(0, true); setTimeout(dropPeek, 230); }
-    on = false;
-  }, { passive: true });
+  };
+  main.addEventListener("pointerup", () => finish(false));
+  main.addEventListener("pointercancel", () => finish(true));
+  main.addEventListener("lostpointercapture", () => { if (on) finish(false); });
 }
 
 // Refresh when the phone brings the app back from the background.

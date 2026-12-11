@@ -294,3 +294,5 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 .overview, .quick, .log { will-change: transform; }
 #main { position: relative; overflow-x: clip; }
 .peek { position: absolute; overflow: hidden; pointer-events: none; }
+#main { touch-action: pan-y; }
+.quick-drinks, .scroll-row { touch-action: pan-x pan-y; }
