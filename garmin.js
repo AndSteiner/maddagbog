@@ -118,12 +118,14 @@ export function runDays() {
   }
   return m;
 }
-export const runOf = (acts) => {
-  const runs = acts.filter((a) => isRun(a.type));
-  if (!runs.length) return null;
-  const kcals = runs.map((a) => a.kcal).filter((k) => k != null);
-  return { km: runs.reduce((s, a) => s + (a.km || 0), 0), kcal: kcals.length ? kcals.reduce((s, k) => s + k, 0) : null };
+const isWalk = (t) => /walking|hiking/.test(t || "");
+const sumOf = (list) => {
+  if (!list.length) return null;
+  const kcals = list.map((a) => a.kcal).filter((k) => k != null);
+  return { km: list.reduce((s, a) => s + (a.km || 0), 0), kcal: kcals.length ? kcals.reduce((s, k) => s + k, 0) : null };
 };
+export const runOf = (acts) => sumOf(acts.filter((a) => isRun(a.type)));
+export const walkOf = (acts) => sumOf(acts.filter((a) => isWalk(a.type)));
 
 const TYPE_DA = { running: "Løb", walking: "Gang", cycling: "Cykling", swimming: "Svømning", hiking: "Vandretur", strength_training: "Styrketræning", indoor_cycling: "Indendørs cykling", treadmill_running: "Løbebånd", yoga: "Yoga" };
 export const activityType = (t) => TYPE_DA[t] || "";
