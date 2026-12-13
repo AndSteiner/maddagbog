@@ -14,14 +14,15 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=51";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=51";
-import { initTools } from "./tools.js?v=51";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, runDays, runOf, walkOf } from "./garmin.js?v=51";
+import { assessDay, patterns } from "./fructose.js?v=52";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=52";
+import { initTools } from "./tools.js?v=52";
+import { initWeek } from "./week.js?v=52";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, runDays, runOf, walkOf } from "./garmin.js?v=52";
 import {
   MEALS, SEVERITIES, SETTINGS_SUMMARY, mealOf, sevName, parseItem, toServiceData, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=51";
+} from "./diary.js?v=52";
 
 // ---------- local settings (per device) ----------
 const LS = {
@@ -1400,4 +1401,13 @@ initTools({
   saveProduct: async (code, p) => { products = { ...products, [code]: p }; await saveSettings(); },
   saveRecipe: async (r) => { recipes = [...recipes.filter((x) => x.name !== r.name), r]; await saveSettings(); },
   deleteRecipe: async (name) => { recipes = recipes.filter((x) => x.name !== name); await saveSettings(); },
+});
+
+initWeek({
+  entries: () => entries,
+  own: () => own,
+  conn: () => conn,
+  garminReady: () => garminReady,
+  kcalOf, volumeOf,
+  goDay,
 });

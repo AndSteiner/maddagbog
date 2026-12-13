@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=51">
+  <link rel="stylesheet" href="style.css?v=52">
 </head>
 <body>
   <!-- Setup screen: shown until we have a working connection -->
@@ -45,6 +45,7 @@
       <button id="next" class="icon-btn" aria-label="Næste dag">›</button>
       <span class="spacer"></span>
       <span id="status" class="status" title="Forbindelse"></span>
+      <button id="week-btn" class="icon-btn" aria-label="Ugerapport" title="Ugerapport"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M5 20V11h3v9H5Zm5.5 0V4h3v16h-3Zm5.5 0v-6h3v6h-3Z"/></svg></button>
       <button id="menu-btn" class="icon-btn" aria-label="Indstillinger">⋯</button>
     </header>
     <div id="week" class="week"></div>
@@ -245,6 +246,17 @@
     <div id="tool-body" class="tool-body"></div>
   </dialog>
 
+  <!-- Week report -->
+  <dialog id="week-dlg" class="sheet week-dlg">
+    <div class="sheet-head">
+      <button type="button" id="week-prev" class="icon-btn" aria-label="Forrige uge">‹</button>
+      <div class="wk-head"><h2 id="week-title">Uge</h2><small id="week-range"></small></div>
+      <button type="button" id="week-next" class="icon-btn" aria-label="Næste uge">›</button>
+      <button type="button" id="week-close" class="icon-btn" aria-label="Luk">✕</button>
+    </div>
+    <div id="week-body" class="week-body"></div>
+  </dialog>
+
   <!-- Menu -->
   <dialog id="menu">
     <h2>Indstillinger</h2>
@@ -279,6 +291,6 @@
 
   <div id="toast" class="toast" hidden><span id="toast-msg"></span><button id="toast-undo" class="link-btn" hidden>Fortryd</button></div>
 
-  <script type="module" src="app.js?v=51"></script>
+  <script type="module" src="app.js?v=52"></script>
 </body>
 </html>
