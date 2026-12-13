@@ -370,3 +370,4 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 .rr-g input, .rr-k input { padding-right: 30px; padding-left: 10px; }
 .rr-g small, .rr-k small { right: 8px; }
 .tool-inline select { min-width: 68px; flex: none; }
+.fl-kcal { margin: 4px 0 8px; font-weight: 600; font-variant-numeric: tabular-nums; }

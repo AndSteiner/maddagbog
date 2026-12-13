@@ -14,14 +14,14 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=50";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=50";
-import { initTools } from "./tools.js?v=50";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, runDays, runOf, walkOf } from "./garmin.js?v=50";
+import { assessDay, patterns } from "./fructose.js?v=51";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=51";
+import { initTools } from "./tools.js?v=51";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, runDays, runOf, walkOf } from "./garmin.js?v=51";
 import {
   MEALS, SEVERITIES, SETTINGS_SUMMARY, mealOf, sevName, parseItem, toServiceData, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=50";
+} from "./diary.js?v=51";
 
 // ---------- local settings (per device) ----------
 const LS = {
@@ -624,17 +624,20 @@ function renderFluid() {
   if (!drinksToday.length) { tileSet("fluid", "–", ""); $("t-fluid-bar").style.width = "0"; return; }
   const groups = new Map();
   const missing = [];
-  let total = 0;
+  let total = 0, kcalTotal = 0;
   for (const e of drinksToday) {
+    const k = kcalOf(e)?.kcal || 0;
+    kcalTotal += k;
     const ml = volumeOf(e.text);
     if (!ml) { missing.push(e.text); continue; }
     total += ml;
     const g = fluidGroup(e.text);
-    const cur = groups.get(g) || { ml: 0, n: 0 };
-    cur.ml += ml; cur.n++;
+    const cur = groups.get(g) || { ml: 0, n: 0, kcal: 0 };
+    cur.ml += ml; cur.n++; cur.kcal += k;
     groups.set(g, cur);
   }
   $("fl-total").textContent = fmtMl(total);
+  $("fl-kcal").textContent = `${Math.round(kcalTotal).toLocaleString("da-DK")} kcal fra drikke`;
   const goal = garminReady ? hydrationGoal() : null;
   tileSet("fluid", fmtMl(total), goal ? `${Math.round((total / goal) * 100)} % af ${fmtMl(goal)}` : `${drinksToday.length} drikke`);
   $("t-fluid-bar").style.width = goal ? `${Math.min(100, (total / goal) * 100)}%` : "0";
@@ -648,7 +651,7 @@ function renderFluid() {
       const n = document.createElement("span");
       n.textContent = name;
       const c = document.createElement("small");
-      c.textContent = `${g.n}×`;
+      c.textContent = g.kcal ? `${g.n}× · ${Math.round(g.kcal)} kcal` : `${g.n}×`;
       const v = document.createElement("b");
       v.textContent = fmtMl(g.ml);
       li.append(n, c, v);
