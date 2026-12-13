@@ -319,3 +319,54 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 .sheet .opt-row { margin: 8px 0 0; gap: 5px; }
 .sheet .opt { min-height: 34px; padding: 4px 10px; font-size: .84rem; }
 .sheet #save { margin-top: 10px; min-height: 44px; }
+
+/* ---------- tools: scan, label, food check, recipe ---------- */
+.tool-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 10px; }
+.tool-row button { min-height: 40px; padding: 6px 8px; font-size: .88rem; font-weight: 600; }
+.tool-body { display: grid; gap: 12px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+.tool-body .wide { width: 100%; }
+.tool-inline { display: flex; gap: 8px; align-items: center; }
+.tool-inline select { width: auto; }
+.tool-label { display: grid; gap: 4px; font-size: .8rem; color: var(--muted); }
+.tool-label > input, .tool-label > textarea, .tool-label > span { color: var(--text); font-size: 1rem; }
+.tool-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tool-amount { display: flex; align-items: end; justify-content: space-between; gap: 12px; }
+.tool-total { font-size: 1.4rem; font-variant-numeric: tabular-nums; padding-bottom: 8px; }
+.tool-sub { margin: 4px 0 0; font-size: .85rem; color: var(--muted); }
+.tool-raw pre { white-space: pre-wrap; font-size: .75rem; color: var(--muted); }
+.tool-actions { display: flex; gap: 8px; align-items: center; }
+.scan-box { position: relative; border-radius: var(--radius); overflow: hidden; background: #000; aspect-ratio: 4 / 3; }
+.scan-video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scan-line { position: absolute; left: 12%; right: 12%; top: 50%; height: 2px; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.progress { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.progress i { display: block; height: 100%; width: 3%; background: var(--accent); transition: width .2s; }
+.verdict { border-radius: var(--radius); padding: 12px 14px; border: 1px solid var(--line); background: var(--surface-2); }
+.verdict p { margin: 4px 0 0; font-size: .9rem; }
+.verdict p:empty { display: none; }
+.verdict ul { margin: 6px 0 0; padding-left: 18px; font-size: .88rem; }
+.verdict li { margin: 3px 0; }
+.verdict-head { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; }
+.verdict[data-level="lav"] { border-color: color-mix(in srgb, var(--green) 45%, var(--line)); }
+.verdict[data-level="middel"] { border-color: color-mix(in srgb, var(--amber) 60%, var(--line)); }
+.verdict[data-level="høj"] { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); }
+.verdict[data-level="lav"] .fx-dot, .fx-dot[data-level="lav"] { background: var(--green); }
+.verdict[data-level="middel"] .fx-dot, .fx-dot[data-level="middel"] { background: var(--amber); }
+.verdict[data-level="høj"] .fx-dot, .fx-dot[data-level="høj"] { background: var(--accent); }
+.fx-dot { display: inline-block; flex: none; }
+.food-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.food-list button { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; min-height: 44px; }
+.food-list button span:not(.fx-dot) { flex: 1; }
+.food-list small { color: var(--muted); white-space: nowrap; }
+.tool-add { display: grid; gap: 6px; }
+.recipe-rows { display: grid; gap: 6px; }
+.recipe-row { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 12px; padding: 4px 4px 4px 10px; }
+.rr-name { flex: 1; display: flex; align-items: center; gap: 8px; font-size: .9rem; min-width: 0; }
+.rr-dot { display: inline-flex; }
+.rr-g { width: 92px; flex: none; }
+.rr-k { width: 120px; flex: none; }
+.recipe-sum { display: grid; gap: 8px; }
+.tool.sheet { min-height: 60vh; }
+.rr-g { width: 104px; }
+.rr-g input, .rr-k input { padding-right: 30px; padding-left: 10px; }
+.rr-g small, .rr-k small { right: 8px; }
+.tool-inline select { min-width: 68px; flex: none; }

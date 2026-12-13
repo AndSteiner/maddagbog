@@ -14,13 +14,14 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=47";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=47";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, runDays, runOf, walkOf } from "./garmin.js?v=47";
+import { assessDay, patterns } from "./fructose.js?v=48";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=48";
+import { initTools } from "./tools.js?v=48";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, runDays, runOf, walkOf } from "./garmin.js?v=48";
 import {
   MEALS, SEVERITIES, SETTINGS_SUMMARY, mealOf, sevName, parseItem, toServiceData, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=47";
+} from "./diary.js?v=48";
 
 // ---------- local settings (per device) ----------
 const LS = {
@@ -72,6 +73,8 @@ let undoFn = null;       // what "Fortryd" does for the current toast
 let sev = "let";         // severity for stomach-symptom entries
 let settingsItem = null; // the to-do item that holds settings
 let own = [];            // own foods: [{ word, level }]
+let products = {};       // own products by barcode: { code: { name, kcal100, unit, size, ingredients } }
+let recipes = [];        // saved recipes: [{ name, rows, portions }]
 const DEFAULT_DRINKS = [{ name: "Vand", ml: 250, kcal: 0 }, { name: "Kaffe", ml: 200, kcal: 2 }, { name: "Te", ml: 250, kcal: 2 }];
 let drinks = DEFAULT_DRINKS; // quick-add drinks: [{ name, ml, kcal }]
 let hydrationSync = false;   // send quick-drink ml to Garmin
@@ -208,6 +211,8 @@ async function subscribe() {
       let settings = {};
       try { settings = (settingsItem && JSON.parse(settingsItem.description || "{}")) || {}; } catch {}
       own = Array.isArray(settings.foods) ? settings.foods : [];
+      products = settings.products && typeof settings.products === "object" ? settings.products : {};
+      recipes = Array.isArray(settings.recipes) ? settings.recipes : [];
       hydrationSync = !!settings.hydrationSync;
       $("hydration-sync").checked = hydrationSync;
       drinks = Array.isArray(settings.drinks)
@@ -333,6 +338,7 @@ function resetForm() {
   $("composer-title").textContent = "Ny registrering";
   $("quick").hidden = false;
   $("write-head").hidden = false;
+  $("tool-row").hidden = false;
   for (const k of ["time", "kcal", "note"]) toggleOpt(k, false);
   updateOpts();
 }
@@ -352,6 +358,7 @@ function startEdit(entry) {
   $("composer-title").textContent = "Ret registrering";
   $("quick").hidden = true;
   $("write-head").hidden = true;
+  $("tool-row").hidden = true;
   for (const k of ["time", "kcal", "note"]) toggleOpt(k, false);
   updateOpts();
   openComposer();
@@ -856,7 +863,7 @@ async function saveOwn(next) {
 }
 
 async function saveSettings() {
-  const description = JSON.stringify({ foods: own, drinks, hydrationSync });
+  const description = JSON.stringify({ foods: own, drinks, hydrationSync, products, recipes });
   try {
     if (settingsItem) await callTodo("update_item", { item: settingsItem.uid, description });
     else await callTodo("add_item", { item: SETTINGS_SUMMARY, description });
@@ -1367,3 +1374,27 @@ if ("serviceWorker" in navigator) {
 renderMeals();
 resetForm();
 start();
+
+// ---------- tools: scan, label, food check, recipe ----------
+// A tool fills the composer; you check it and press Gem.
+function fillComposer({ text, kcal, note, meal: m }) {
+  if (!composer.open) { resetForm(); openComposer(); }
+  if (m) { meal = m; renderMeals(); }
+  el.what.value = text;
+  el.kcal.value = kcal ?? "";
+  if (note) el.note.value = note;
+  requestAnimationFrame(fitWhat);
+  updateKcalHint();
+  updateOpts();
+  el.save.focus();
+}
+initTools({
+  own: () => own,
+  products: () => products,
+  recipes: () => recipes,
+  toast: (m) => toast(m),
+  fill: fillComposer,
+  saveProduct: async (code, p) => { products = { ...products, [code]: p }; await saveSettings(); },
+  saveRecipe: async (r) => { recipes = [...recipes.filter((x) => x.name !== r.name), r]; await saveSettings(); },
+  deleteRecipe: async (name) => { recipes = recipes.filter((x) => x.name !== name); await saveSettings(); },
+});

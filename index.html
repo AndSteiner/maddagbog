@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=47">
+  <link rel="stylesheet" href="style.css?v=48">
 </head>
 <body>
   <!-- Setup screen: shown until we have a working connection -->
@@ -172,6 +172,11 @@
         </form>
       </section>
     <form id="entry-form" autocomplete="off">
+      <div id="tool-row" class="tool-row">
+        <button type="button" data-tool="scan"><span aria-hidden="true">📷</span> Scan</button>
+        <button type="button" data-tool="recipe"><span aria-hidden="true">🍲</span> Opskrift</button>
+        <button type="button" data-tool="lookup"><span aria-hidden="true">🔎</span> Tjek</button>
+      </div>
       <p id="write-head" class="write-head">Eller skriv selv</p>
       <label for="what" class="sr-only">Hvad spiste eller drak du?</label>
       <textarea id="what" rows="1" placeholder="Hvad spiste eller drak du?"></textarea>
@@ -230,6 +235,15 @@
     </form>
   </dialog>
 
+  <!-- Tools: scan, label photo, food check, recipe -->
+  <dialog id="tool" class="sheet tool">
+    <div class="sheet-head">
+      <h2 id="tool-title">Værktøj</h2>
+      <button type="button" id="tool-close" class="icon-btn" aria-label="Luk">✕</button>
+    </div>
+    <div id="tool-body" class="tool-body"></div>
+  </dialog>
+
   <!-- Menu -->
   <dialog id="menu">
     <h2>Indstillinger</h2>
@@ -264,6 +278,6 @@
 
   <div id="toast" class="toast" hidden><span id="toast-msg"></span><button id="toast-undo" class="link-btn" hidden>Fortryd</button></div>
 
-  <script type="module" src="app.js?v=47"></script>
+  <script type="module" src="app.js?v=48"></script>
 </body>
 </html>

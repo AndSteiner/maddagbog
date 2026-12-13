@@ -1,5 +1,5 @@
 // Fructose assessment. Only fructose-related factors count: excess (free)
-// fructose and sorbitol. No general sugar advice.
+// fructose, sorbitol and fructans (fructose chains: onion, garlic, inulin). No general sugar advice.
 //
 // Rule fields:
 //   w      start-of-word stems to look for ("æble" also matches "æblejuice")
@@ -35,12 +35,25 @@ const RULES = [
   { w: ["asparges"], level: "høj", f: "Fri fruktose", why: "Asparges har overskud af fruktose." },
   { w: ["sukkerært"], level: "høj", f: "Fri fruktose", why: "Sukkerærter har overskud af fruktose." },
   { w: ["majs", "corn"], not: ["majssirup", "cornflakes", "majsstivelse", "corn syrup"], level: "middel", f: "Sorbitol", why: "Majs har sorbitol i større portioner." },
+  // ---------- fructans (chains of fructose) ----------
+  { w: ["hvidløg", "løg", "rødløg", "skalotteløg", "perleløg", "syltede løg", "ristede løg", "løgpulver", "hvidløgspulver", "onion", "garlic", "shallot"], not: ["purløg", "forårsløg", "hvidløgsolie", "hvidløgsinfus", "løgtop"], level: "høj", f: "Fruktaner", why: "Løg og hvidløg har mange fruktaner (kæder af fruktose)." },
+  { w: ["forårsløg"], level: "middel", f: "Fruktaner", why: "Den hvide del af forårsløg har fruktaner – den grønne top er fin." },
+  { w: ["porre", "porrer"], level: "middel", f: "Fruktaner", why: "Porre har fruktaner, mest i den hvide del." },
+  { w: ["inulin", "cikorie", "cichorie", "oligofruktose", "fruktooligosakkarid", "yacón", "yacon"], level: "høj", f: "Fruktaner", why: "Inulin, cikorie og yacón er rene fruktaner." },
+  { w: ["fos"], exact: true, level: "høj", f: "Fruktaner", why: "FOS er fruktaner." },
+  { w: ["artiskok", "jordskok"], level: "høj", f: "Fruktaner", why: "Artiskok og jordskok har mange fruktaner." },
+  { w: ["cashew"], level: "høj", f: "Fruktaner", why: "Cashewnødder har mange fruktaner." },
+  { w: ["pistacie", "pistachio"], level: "middel", f: "Fruktaner", why: "Pistacienødder har fruktaner – lidt går, en håndfuld kan give problemer." },
+  { w: ["rosenkål"], level: "middel", f: "Fruktaner", why: "Rosenkål har fruktaner i større portioner." },
+  { w: ["blomkål"], level: "middel", f: "Mannitol", why: "Blomkål har mannitol, der virker som sorbitol." },
+  { w: ["svampe", "champignon", "shiitake", "portobello"], level: "middel", f: "Mannitol", why: "Svampe har mannitol, der virker som sorbitol." },
   // ---------- sweeteners ----------
   { w: ["honning"], not: ["honningmelon"], level: "høj", f: "Fri fruktose", why: "Honning består mest af fri fruktose." },
   { w: ["agave"], level: "høj", f: "Fri fruktose", why: "Agavesirup er meget fruktoserig." },
   { w: ["glukose-fruktose", "fruktose-glukose", "fruktosesirup", "majssirup", "corn syrup", "isoglukose", "hfcs"], level: "høj", f: "Fri fruktose", why: "Fruktosesirup giver overskud af fruktose." },
   { w: ["fruktose"], not: ["fruktosefri", "fruktose-glukose", "fruktosesirup", "fruktosemal"], level: "høj", f: "Fri fruktose", why: "Tilsat fruktose." },
   { w: ["sorbitol", "e420"], level: "høj", f: "Sorbitol", why: "Sorbitol hæmmer optagelsen af fruktose." },
+  { w: ["mannitol", "e421", "xylitol", "e967", "maltitol", "e965", "isomalt", "e953"], level: "høj", f: "Polyoler", why: "Sukkeralkoholer virker som sorbitol." },
   { w: ["sukkerfri", "tyggegummi", "pastil"], level: "middel", f: "Sorbitol", why: "Sukkerfri slik og tyggegummi er ofte sødet med sorbitol." },
   // ---------- drinks ----------
   { w: ["dessertvin", "sødvin", "hedvin", "portvin"], level: "høj", f: "Fri fruktose", why: "Søde vine har overskud af fruktose." },

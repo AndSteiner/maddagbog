@@ -25,6 +25,12 @@ diary lives in **Home Assistant** as a to-do list (`todo.maddagbog`, from the
 - Live sync over Home Assistant's WebSocket API, with auto-reconnect
 - Installs to the home screen and follows light/dark mode
 
+- **Scan** a barcode with the camera: kcal and ingredients from Open Food Facts, a fructose verdict from the ingredients, and an amount picker. Products not in Open Food Facts can be read from a **label photo** (OCR on the phone with Tesseract.js) and are remembered by barcode in the settings item.
+- **Tjek**: look up a food or dish. Fructose verdict from the app's rules (free fructose, sorbitol and other polyols, fructans) plus real fructose/glucose/sorbitol numbers from Frida.
+- **Opskrift**: recipe calculator with Frida kcal per ingredient, portions in total and eaten, and fructose flags for your share. Recipes can be saved and reused.
+
+Food data: Frida 5.5, DTU Fødevareinstituttet (frida.fooddata.dk), converted to `foods.json` with `scripts/frida2json.py`.
+
 ## Setup
 
 1. **Create the list in Home Assistant** (already done): Settings → Devices & services →
