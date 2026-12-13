@@ -14,14 +14,14 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=49";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=49";
-import { initTools } from "./tools.js?v=49";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, runDays, runOf, walkOf } from "./garmin.js?v=49";
+import { assessDay, patterns } from "./fructose.js?v=50";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=50";
+import { initTools } from "./tools.js?v=50";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, runDays, runOf, walkOf } from "./garmin.js?v=50";
 import {
   MEALS, SEVERITIES, SETTINGS_SUMMARY, mealOf, sevName, parseItem, toServiceData, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=49";
+} from "./diary.js?v=50";
 
 // ---------- local settings (per device) ----------
 const LS = {
@@ -636,7 +636,7 @@ function renderFluid() {
   }
   $("fl-total").textContent = fmtMl(total);
   const goal = garminReady ? hydrationGoal() : null;
-  tileSet("fluid", fmtMl(total), goal ? `${Math.round((total / goal) * 100)} % af mål` : `${drinksToday.length} drikke`);
+  tileSet("fluid", fmtMl(total), goal ? `${Math.round((total / goal) * 100)} % af ${fmtMl(goal)}` : `${drinksToday.length} drikke`);
   $("t-fluid-bar").style.width = goal ? `${Math.min(100, (total / goal) * 100)}%` : "0";
   $("fl-bar").hidden = !goal;
   $("fl-goal").textContent = goal ? `${Math.round((total / goal) * 100)} % af dit mål på ${fmtMl(goal)} fra Garmin` : "";
