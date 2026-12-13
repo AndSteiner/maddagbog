@@ -14,13 +14,13 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=46";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=46";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, runDays, runOf, walkOf } from "./garmin.js?v=46";
+import { assessDay, patterns } from "./fructose.js?v=47";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=47";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, runDays, runOf, walkOf } from "./garmin.js?v=47";
 import {
   MEALS, SEVERITIES, SETTINGS_SUMMARY, mealOf, sevName, parseItem, toServiceData, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=46";
+} from "./diary.js?v=47";
 
 // ---------- local settings (per device) ----------
 const LS = {
@@ -1063,7 +1063,7 @@ function showKcalResults(results, status) {
     const amt = document.createElement("input");
     amt.type = "number"; amt.inputMode = "decimal"; amt.min = "0";
     const isProduct = r.kcal100 != null;
-    amt.step = isProduct ? "10" : "0.5";
+    amt.step = isProduct ? "1" : "0.5";
     amt.value = isProduct ? (r.serving || 100) : 1;
     amt.setAttribute("aria-label", isProduct ? `Mængde i ${r.unit}` : "Antal portioner");
     const u = document.createElement("small"); u.textContent = isProduct ? r.unit : "×";
@@ -1220,7 +1220,7 @@ function renderDrinkEditor() {
     const sizeWrap = document.createElement("span");
     sizeWrap.className = "size-field";
     const size = document.createElement("input");
-    size.className = "qe-size"; size.type = "number"; size.inputMode = "numeric"; size.min = "0"; size.step = "10";
+    size.className = "qe-size"; size.type = "number"; size.inputMode = "numeric"; size.min = "0"; size.step = "1";
     size.placeholder = "–"; size.value = d.ml || "";
     size.setAttribute("aria-label", `Størrelse for ${d.name} i ml`);
     const unit = document.createElement("small"); unit.textContent = "ml";

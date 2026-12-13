@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=46">
+  <link rel="stylesheet" href="style.css?v=47">
 </head>
 <body>
   <!-- Setup screen: shown until we have a working connection -->
@@ -165,7 +165,7 @@
         </div>
         <form id="quick-new" class="card quick-new" autocomplete="off" hidden>
           <input id="quick-new-name" type="text" placeholder="Navn, f.eks. Summer Haze" aria-label="Ny drikkevare" required>
-          <span class="size-field"><input id="quick-new-size" type="number" inputmode="numeric" min="0" step="10" placeholder="250" aria-label="Størrelse i ml"><small>ml</small></span>
+          <span class="size-field"><input id="quick-new-size" type="number" inputmode="numeric" min="0" step="1" placeholder="250" aria-label="Størrelse i ml"><small>ml</small></span>
           <span class="size-field"><input id="quick-new-kcal" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="Kalorier pr. portion"><small>kcal</small></span>
           <button type="button" id="quick-new-cancel">Annuller</button>
           <button type="submit" class="primary">Tilføj</button>
@@ -264,6 +264,6 @@
 
   <div id="toast" class="toast" hidden><span id="toast-msg"></span><button id="toast-undo" class="link-btn" hidden>Fortryd</button></div>
 
-  <script type="module" src="app.js?v=46"></script>
+  <script type="module" src="app.js?v=47"></script>
 </body>
 </html>
