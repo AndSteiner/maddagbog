@@ -1,7 +1,7 @@
 // Food lookup: the Danish food composition database (Frida, DTU) when foods.json is present,
 // plus the app's own fruktose rules. Frida gives kcal and, for many foods, fructose,
 // glucose and sorbitol per 100 g, so free fructose can be computed from real numbers.
-import { matchText } from "./fructose.js?v=48";
+import { matchText } from "./fructose.js?v=49";
 
 let foods = null; // [{ n, k, fru, glu, sor, man, l }]  l = lowercase name for search
 let loading = null;
@@ -9,7 +9,7 @@ let loading = null;
 export function loadFoods() {
   if (foods) return Promise.resolve(foods);
   if (!loading) {
-    loading = fetch("foods.json?v=48")
+    loading = fetch("foods.json?v=49")
       .then((r) => (r.ok ? r.json() : { rows: [] }))
       .catch(() => ({ rows: [] }))
       .then((j) => {
@@ -53,7 +53,7 @@ export function numbersLevel(f, grams) {
   if (f == null || (f.fru == null && f.sor == null)) return null;
   const g = grams || 100;
   const excess = Math.max(0, ((f.fru || 0) - (f.glu || 0)) * g / 100);
-  const sorb = ((f.sor || 0) + (f.man || 0)) * g / 100;
+  const sorb = (f.sor || 0) * g / 100;
   let level = "lav";
   const why = [];
   if (excess >= 0.4) { level = "høj"; why.push(`${fmtG(excess)} fri fruktose`); }
@@ -78,8 +78,8 @@ export function assessFood(text, own = [], numbers = null, grams = null) {
 }
 
 export const LEVEL_TEXT = {
-  lav: { label: "Fin", text: "Ingen kendte kilder til fri fruktose, sorbitol eller fruktaner." },
-  middel: { label: "Med måde", text: "Kan give lidt fruktose, sorbitol eller fruktaner – en lille portion går ofte." },
-  høj: { label: "Undgå", text: "Giver meget fri fruktose, sorbitol eller fruktaner." },
+  lav: { label: "Fin", text: "Ingen kendte kilder til fri fruktose eller sorbitol." },
+  middel: { label: "Med måde", text: "Kan give lidt fruktose eller sorbitol – en lille portion går ofte." },
+  høj: { label: "Undgå", text: "Giver meget fri fruktose eller sorbitol." },
   ukendt: { label: "Ukendt", text: "Ingen af appens regler kender den. Se på ingredienserne." },
 };

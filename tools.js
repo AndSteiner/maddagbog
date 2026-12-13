@@ -1,7 +1,7 @@
 // Tools that work without asking anyone: scan a barcode, read a label photo,
 // check a food for fructose and calculate a recipe. Results go into the normal composer.
-import { assessFood, searchFoods, loadFoods, LEVEL_TEXT } from "./foods.js?v=48";
-import { parseLabel } from "./label.js?v=48";
+import { assessFood, searchFoods, loadFoods, LEVEL_TEXT } from "./foods.js?v=49";
+import { parseLabel } from "./label.js?v=49";
 
 let api = null;              // hooks from app.js
 const dlg = () => document.getElementById("tool");
@@ -301,7 +301,7 @@ function openLookup(initial = "") {
     );
   };
   q.addEventListener("input", () => { clearTimeout(q._t); q._t = setTimeout(run, 200); });
-  show("Tjek fødevare", q, out, h("p", { class: "muted-line small" }, "Vurderer kun fruktose, sorbitol og fruktaner. Tal fra Frida, DTU Fødevareinstituttet."));
+  show("Tjek fødevare", q, out, h("p", { class: "muted-line small" }, "Vurderer kun fri fruktose og sorbitol. Tal fra Frida, DTU Fødevareinstituttet."));
   loadFoods().then(run);
   setTimeout(() => q.focus(), 50);
 }
@@ -316,7 +316,7 @@ function foodView(f) {
     kc.textContent = `${round((f.k * grams) / 100)} kcal`;
   };
   g.addEventListener("input", refresh);
-  const facts = [["Fruktose", f.fru], ["Glukose", f.glu], ["Sorbitol", f.sor], ["Mannitol", f.man]]
+  const facts = [["Fruktose", f.fru], ["Glukose", f.glu], ["Sorbitol", f.sor]]
     .map(([l, v]) => h("div", {}, h("dt", {}, l), h("dd", {}, v == null ? "–" : `${String(v).replace(".", ",")} g`)));
   show(f.n,
     vBox,
