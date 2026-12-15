@@ -1,8 +1,8 @@
 // Week report: one finished week (Monday–Sunday) at a time. Energy in and out,
 // fluid, activity, fructose level per day and stomach entries.
-import { assessDay } from "./fructose.js?v=52";
-import { ymd, shiftDay, sevName } from "./diary.js?v=52";
-import { daySummary, activitiesFor, runOf, walkOf, fmtSleep } from "./garmin.js?v=52";
+import { assessDay } from "./fructose.js?v=53";
+import { ymd, shiftDay, sevName } from "./diary.js?v=53";
+import { daySummary, activitiesFor, runOf, walkOf, fmtSleep } from "./garmin.js?v=53";
 
 let ctx = null;   // hooks from app.js
 let weekStart = null;

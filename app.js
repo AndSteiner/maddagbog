@@ -14,15 +14,15 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=52";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=52";
-import { initTools } from "./tools.js?v=52";
-import { initWeek } from "./week.js?v=52";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, runDays, runOf, walkOf } from "./garmin.js?v=52";
+import { assessDay, patterns } from "./fructose.js?v=53";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=53";
+import { initTools } from "./tools.js?v=53";
+import { initWeek } from "./week.js?v=53";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, runDays, runOf, walkOf } from "./garmin.js?v=53";
 import {
   MEALS, SEVERITIES, SETTINGS_SUMMARY, mealOf, sevName, parseItem, toServiceData, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=52";
+} from "./diary.js?v=53";
 
 // ---------- local settings (per device) ----------
 const LS = {
@@ -330,6 +330,7 @@ function resetForm() {
   editing = null;
   el.what.value = "";
   el.what.style.height = "";
+  if (typeof hideSuggest === "function") hideSuggest();
   el.note.value = "";
   el.kcal.value = "";
   el.kcalPanel.hidden = true;
@@ -395,6 +396,84 @@ el.what.addEventListener("keydown", (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key === "Enter") el.form.requestSubmit();
 });
 el.cancelEdit.addEventListener("click", () => { closeComposer(); resetForm(); });
+// ---------- autocomplete from earlier entries ----------
+// One suggestion per distinct text; most used and most recent first. Picking one fills text, kcal, meal and note.
+var sugBox = document.getElementById("suggest");
+var sugList = [], sugActive = -1; // var: resetForm may run before this line
+const sugKey = (t) => t.trim().toLowerCase().replace(/\s+/g, " ");
+function sugIndex() {
+  const map = new Map();
+  for (const e of entries) {
+    if ((e.meal === "mave") !== (meal === "mave")) continue;
+    const k = sugKey(e.text);
+    const at = `${e.date} ${e.time || "00:00"}`;
+    const cur = map.get(k);
+    if (!cur) map.set(k, { e, n: 1, at });
+    else { cur.n++; if (at > cur.at) { cur.e = e; cur.at = at; } }
+  }
+  return [...map.values()];
+}
+function updateSuggest() {
+  const q = sugKey(el.what.value);
+  sugActive = -1;
+  if (q.length < 2 || editing) return hideSuggest();
+  const words = q.split(" ");
+  const scored = [];
+  for (const s of sugIndex()) {
+    const t = sugKey(s.e.text);
+    if (t === q) continue;
+    const tw = t.split(/[\s,()–-]+/);
+    if (!words.every((w) => tw.some((x) => x.startsWith(w)))) continue;
+    const prefix = t.startsWith(q) ? 2 : tw.some((x) => x.startsWith(words[0])) ? 1 : 0;
+    scored.push([prefix, s.n, s.at, s]);
+  }
+  scored.sort((a, b) => b[0] - a[0] || b[1] - a[1] || (b[2] > a[2] ? 1 : -1));
+  sugList = scored.slice(0, 5).map((x) => x[3]);
+  if (!sugList.length) return hideSuggest();
+  sugBox.replaceChildren(...sugList.map((s, i) => {
+    const li = document.createElement("li");
+    li.role = "option";
+    li.id = `sug-${i}`;
+    const t = document.createElement("span");
+    t.textContent = s.e.text;
+    const m = document.createElement("small");
+    const bits = [mealOf(s.e.meal).name];
+    if (s.e.kcal != null) bits.push(`${s.e.kcal} kcal`);
+    if (s.n > 1) bits.push(`${s.n}×`);
+    m.textContent = bits.join(" · ");
+    li.append(t, m);
+    li.addEventListener("pointerdown", (ev) => { ev.preventDefault(); pickSuggest(i); });
+    return li;
+  }));
+  sugBox.hidden = false;
+}
+function hideSuggest() { if (!sugBox) return; sugBox.hidden = true; sugList = []; sugActive = -1; }
+function pickSuggest(i) {
+  const s = sugList[i];
+  if (!s) return;
+  const e = s.e;
+  el.what.value = e.text;
+  if (e.meal !== meal) { meal = e.meal; if (e.sev) sev = e.sev; renderMeals(); }
+  el.kcal.value = e.kcal ?? "";
+  el.note.value = e.note || "";
+  hideSuggest();
+  fitWhat();
+  updateKcalHint();
+  updateOpts();
+  el.save.focus({ preventScroll: true });
+}
+el.what.addEventListener("input", updateSuggest);
+el.what.addEventListener("blur", () => setTimeout(hideSuggest, 120));
+el.what.addEventListener("keydown", (e) => {
+  if (sugBox.hidden) return;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    sugActive = (sugActive + (e.key === "ArrowDown" ? 1 : -1) + sugList.length) % sugList.length;
+    [...sugBox.children].forEach((li, i) => li.setAttribute("aria-selected", String(i === sugActive)));
+  } else if (e.key === "Enter" && sugActive >= 0) { e.preventDefault(); pickSuggest(sugActive); }
+  else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); hideSuggest(); }
+});
+
 
 // ---------- composer (bottom sheet) ----------
 const composer = $("composer");
