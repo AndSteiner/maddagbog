@@ -10,11 +10,14 @@ export const MEALS = [
 ];
 // Severity for stomach-symptom entries.
 export const SEVERITIES = [
+  { key: "god", name: "God" },
   { key: "let", name: "Let" },
   { key: "middel", name: "Middel" },
   { key: "kraftig", name: "Kraftig" },
 ];
-export const sevName = (k) => (SEVERITIES.find((s) => s.key === k) || SEVERITIES[0]).name;
+export const sevName = (k) => (SEVERITIES.find((s) => s.key === k) || SEVERITIES[1]).name;
+// A stomach entry that is a symptom ("god" means the stomach is fine).
+export const isSymptom = (e) => e.meal === "mave" && e.sev !== "god";
 // The diary stores its settings (own foods) in one to-do item with this name and no date.
 export const SETTINGS_SUMMARY = "⚙️ Maddagbog-indstillinger";
 const OTHER = { key: "andet", name: "Andet", color: "#8a8580" };

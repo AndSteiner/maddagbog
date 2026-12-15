@@ -191,10 +191,10 @@ export function patterns(entries, endDay, own = [], days = 30) {
   const end = new Date(`${endDay}T23:59:59`);
   const start = new Date(end); start.setDate(start.getDate() - days + 1); start.setHours(0, 0, 0, 0);
   const inRange = entries.filter((e) => { const d = at(e, "12:00"); return d >= start && d <= end; });
-  const symptoms = inRange.filter((e) => e.meal === "mave").map((e) => ({ t: at(e, "18:00"), sev: SEV[e.sev] || 1 }));
+  const symptoms = inRange.filter((e) => e.meal === "mave" && e.sev !== "god").map((e) => ({ t: at(e, "18:00"), sev: SEV[e.sev] || 1 }));
   const foods = inRange.filter((e) => e.meal !== "mave");
   const loggedDays = new Set(foods.map((e) => e.date)).size;
-  const symptomDays = new Set(inRange.filter((e) => e.meal === "mave").map((e) => e.date)).size;
+  const symptomDays = new Set(inRange.filter((e) => e.meal === "mave" && e.sev !== "god").map((e) => e.date)).size;
 
   const stats = new Map();
   for (const f of foods) {

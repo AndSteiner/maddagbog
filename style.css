@@ -418,3 +418,7 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 .suggest li span { font-size: .95rem; }
 .suggest li small { color: var(--muted); font-size: .78rem; }
 .suggest li:hover, .suggest li[aria-selected="true"] { background: var(--surface-2); }
+.wk-table td.wk-good { color: var(--green); font-size: .85rem; letter-spacing: 0; }
+.wk-list [data-sev="god"] small { color: var(--green); font-weight: 600; }
+.seg button[data-sev="god"][aria-pressed="true"] { background: var(--green); }
+.timeline li.symptom.sev-god .what { color: var(--green); }

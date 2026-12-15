@@ -1,8 +1,8 @@
 // Week report: one finished week (Monday–Sunday) at a time. Energy in and out,
 // fluid, activity, fructose level per day and stomach entries.
-import { assessDay } from "./fructose.js?v=53";
-import { ymd, shiftDay, sevName } from "./diary.js?v=53";
-import { daySummary, activitiesFor, runOf, walkOf, fmtSleep } from "./garmin.js?v=53";
+import { assessDay } from "./fructose.js?v=54";
+import { ymd, shiftDay, sevName, isSymptom } from "./diary.js?v=54";
+import { daySummary, activitiesFor, runOf, walkOf, fmtSleep } from "./garmin.js?v=54";
 
 let ctx = null;   // hooks from app.js
 let weekStart = null;
@@ -79,7 +79,8 @@ async function open() {
 function dayFacts(d) {
   const list = ctx.entries().filter((e) => e.date === d);
   const foods = list.filter((e) => e.meal !== "mave");
-  const symptoms = list.filter((e) => e.meal === "mave");
+  const stomach = list.filter((e) => e.meal === "mave");
+  const symptoms = stomach.filter(isSymptom);
   const kc = foods.map(ctx.kcalOf).filter(Boolean);
   const drinks = foods.filter((e) => e.meal === "drikke");
   const fx = foods.length ? assessDay(foods, ctx.own()) : null;
@@ -91,6 +92,8 @@ function dayFacts(d) {
     drinkKcal: drinks.reduce((s, e) => s + (ctx.kcalOf(e)?.kcal || 0), 0),
     fx,
     symptoms,
+    stomach,
+    good: stomach.length > 0 && !symptoms.length,
   };
 }
 
@@ -174,15 +177,20 @@ function draw(perDay, g) {
 
   // Stomach
   const sym = perDay.flatMap((d) => d.symptoms.map((e) => ({ ...e, day: d.date })));
+  const all = perDay.flatMap((d) => d.stomach.map((e) => ({ ...e, day: d.date })));
   const symDays = new Set(sym.map((e) => e.day)).size;
+  const goodDays = perDay.filter((d) => d.good).length;
   const stomach = h("section", { class: "wk-card" },
     h("h3", {}, "Mave"),
-    sym.length
-      ? h("ul", { class: "wk-list" }, sym.map((e) => h("li", { "data-sev": e.sev },
+    all.length
+      ? h("ul", { class: "wk-list" }, all.map((e) => h("li", { "data-sev": e.sev },
           h("span", {}, `${DAYS[(new Date(`${e.day}T12:00:00`).getDay() + 6) % 7]} · ${e.text}`),
           h("small", {}, sevName(e.sev).toLowerCase()))))
       : h("p", { class: "muted-line" }, "Ingen maveregistreringer."),
-    sym.length ? h("p", { class: "muted-line" }, `${sym.length} ${sym.length === 1 ? "registrering" : "registreringer"} på ${symDays} ${symDays === 1 ? "dag" : "dage"}.`) : null,
+    all.length ? h("p", { class: "muted-line" }, [
+      sym.length ? `Symptomer på ${symDays} ${symDays === 1 ? "dag" : "dage"}.` : "Ingen symptomer.",
+      goodDays ? `God mave på ${goodDays} ${goodDays === 1 ? "dag" : "dage"}.` : "",
+    ].filter(Boolean).join(" ")) : null,
   );
 
   // Day by day
@@ -196,7 +204,7 @@ function draw(perDay, g) {
       h("td", {}, out != null ? nf(out) : g ? "–" : "…"),
       h("td", { "data-sign": bal == null ? null : bal > 0 ? "plus" : "minus" }, bal != null ? `${bal > 0 ? "+" : "−"}${nf(Math.abs(bal))}` : ""),
       h("td", {}, d.fx ? h("i", { class: "fx-dot", "data-level": d.fx.level, title: FX_NAME[d.fx.level] }) : ""),
-      h("td", {}, worst ? "●".repeat(worst) : ""),
+      h("td", { class: d.good ? "wk-good" : null }, worst ? "●".repeat(worst) : d.good ? "✓" : ""),
       h("td", {}, g?.[i]?.run ? "løb" : g?.[i]?.walk ? "gå" : ""),
     );
     return tr;
@@ -210,7 +218,7 @@ function draw(perDay, g) {
     h("p", { class: "muted-line small" }, "Tryk på en dag for at åbne den."),
   );
 
-  const empty = !logged.length && !sym.length
+  const empty = !logged.length && !all.length
     ? h("p", { class: "muted-line" }, "Ingen registreringer i denne uge.")
     : null;
   $("week-body").replaceChildren(...[empty, energy, table, fructose, stomach, fluid, activity].filter(Boolean));

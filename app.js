@@ -14,15 +14,15 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=53";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=53";
-import { initTools } from "./tools.js?v=53";
-import { initWeek } from "./week.js?v=53";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, runDays, runOf, walkOf } from "./garmin.js?v=53";
+import { assessDay, patterns } from "./fructose.js?v=54";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=54";
+import { initTools } from "./tools.js?v=54";
+import { initWeek } from "./week.js?v=54";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, runDays, runOf, walkOf } from "./garmin.js?v=54";
 import {
-  MEALS, SEVERITIES, SETTINGS_SUMMARY, mealOf, sevName, parseItem, toServiceData, sortEntries,
+  MEALS, SEVERITIES, SETTINGS_SUMMARY, mealOf, sevName, isSymptom, parseItem, toServiceData, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=53";
+} from "./diary.js?v=54";
 
 // ---------- local settings (per device) ----------
 const LS = {
@@ -316,12 +316,13 @@ function renderMeals() {
     const b = document.createElement("button");
     b.type = "button";
     b.textContent = s.name;
+    b.dataset.sev = s.key;
     b.setAttribute("aria-pressed", String(s.key === sev));
     b.addEventListener("click", () => { sev = s.key; renderMeals(); });
     return b;
   }));
   document.querySelector('label[for="what"]').textContent = isSymptom ? "Hvordan har maven det?" : "Hvad spiste eller drak du?";
-  el.what.placeholder = isSymptom ? "Hvordan har maven det? F.eks. oppustet, ondt" : "Hvad spiste eller drak du?";
+  el.what.placeholder = isSymptom ? "Hvordan har maven det? F.eks. god, oppustet, ondt" : "Hvad spiste eller drak du?";
   updateKcalHint();
 }
 
@@ -895,7 +896,7 @@ async function renderGarminPatterns() {
   const today = ymd(new Date());
   const start = shiftDay(day, -29);
   const days = [...new Set(entries.filter((e) => e.date >= start && e.date <= day && e.date <= today).map((e) => e.date))].sort();
-  const symptomDays = new Set(entries.filter((e) => e.meal === "mave" && e.date >= start && e.date <= day).map((e) => e.date));
+  const symptomDays = new Set(entries.filter((e) => isSymptom(e) && e.date >= start && e.date <= day).map((e) => e.date));
   const text = $("fx-pat-garmin-text");
   const table = $("fx-pat-garmin-table");
   if (!symptomDays.size) { text.textContent = "Når du har noteret mavesymptomer, sammenlignes søvn og stress på dage med og uden symptomer."; table.hidden = true; return; }
