@@ -1,0 +1,12 @@
+/* Tjek – a small standalone page that reuses the Maddagbog theme (../style.css) */
+.tjek { padding-top: 0; padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
+.tjek-title { font-size: 1.35rem; font-weight: 700; padding: 2px 6px; }
+.tjek #q { font-size: 1.05rem; padding: 14px 16px; border-radius: 14px; }
+.tjek .chips { margin: 10px 0 4px; }
+.tjek .lookup-out { display: grid; gap: 12px; margin-top: 12px; }
+.tjek .food-list button { min-height: 48px; }
+.tjek .tool-sub { margin: 6px 0 0; }
+.tjek .detail { display: grid; gap: 12px; }
+.tjek .detail h2 { font-size: 1.2rem; }
+.tjek .back { justify-self: start; }
+.tjek .foot { margin-top: 18px; }
