@@ -14,15 +14,15 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=54";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=54";
-import { initTools } from "./tools.js?v=54";
-import { initWeek } from "./week.js?v=54";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, runDays, runOf, walkOf } from "./garmin.js?v=54";
+import { assessDay, patterns } from "./fructose.js?v=55";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=55";
+import { initTools } from "./tools.js?v=55";
+import { initWeek } from "./week.js?v=55";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=55";
 import {
   MEALS, SEVERITIES, SETTINGS_SUMMARY, mealOf, sevName, isSymptom, parseItem, toServiceData, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=54";
+} from "./diary.js?v=55";
 
 // ---------- local settings (per device) ----------
 const LS = {
@@ -76,6 +76,7 @@ let settingsItem = null; // the to-do item that holds settings
 let own = [];            // own foods: [{ word, level }]
 let products = {};       // own products by barcode: { code: { name, kcal100, unit, size, ingredients } }
 let recipes = [];        // saved recipes: [{ name, rows, portions }]
+let goals = {};          // hydration goal per day from Garmin: { "YYYY-MM-DD": ml }
 const DEFAULT_DRINKS = [{ name: "Vand", ml: 250, kcal: 0 }, { name: "Kaffe", ml: 200, kcal: 2 }, { name: "Te", ml: 250, kcal: 2 }];
 let drinks = DEFAULT_DRINKS; // quick-add drinks: [{ name, ml, kcal }]
 let hydrationSync = false;   // send quick-drink ml to Garmin
@@ -135,6 +136,7 @@ async function connect() {
     garminReady = ok;
     $("garmin-settings").hidden = !ok;
     renderGarmin();
+    if (ok) syncGoals();
   });
 }
 
@@ -214,6 +216,7 @@ async function subscribe() {
       own = Array.isArray(settings.foods) ? settings.foods : [];
       products = settings.products && typeof settings.products === "object" ? settings.products : {};
       recipes = Array.isArray(settings.recipes) ? settings.recipes : [];
+      goals = settings.goals && typeof settings.goals === "object" ? settings.goals : {};
       hydrationSync = !!settings.hydrationSync;
       $("hydration-sync").checked = hydrationSync;
       drinks = Array.isArray(settings.drinks)
@@ -719,7 +722,7 @@ function renderFluid() {
   }
   $("fl-total").textContent = fmtMl(total);
   $("fl-kcal").textContent = `${Math.round(kcalTotal).toLocaleString("da-DK")} kcal fra drikke`;
-  const goal = garminReady ? hydrationGoal() : null;
+  const goal = goalFor(day);
   tileSet("fluid", fmtMl(total), goal ? `${Math.round((total / goal) * 100)} % af ${fmtMl(goal)}` : `${drinksToday.length} drikke`);
   $("t-fluid-bar").style.width = goal ? `${Math.min(100, (total / goal) * 100)}%` : "0";
   $("fl-bar").hidden = !goal;
@@ -947,7 +950,7 @@ async function saveOwn(next) {
 }
 
 async function saveSettings() {
-  const description = JSON.stringify({ foods: own, drinks, hydrationSync, products, recipes });
+  const description = JSON.stringify({ foods: own, drinks, hydrationSync, products, recipes, goals });
   try {
     if (settingsItem) await callTodo("update_item", { item: settingsItem.uid, description });
     else await callTodo("add_item", { item: SETTINGS_SUMMARY, description });
@@ -1491,3 +1494,31 @@ initWeek({
   kcalOf, volumeOf,
   goDay,
 });
+
+// ---------- hydration goal per day ----------
+// Today: Garmin's live goal. Earlier days: the stored goal for that day (never today's).
+function goalFor(d) {
+  if (!garminReady) return null;
+  if (d === ymd(new Date())) {
+    const live = hydrationGoal();
+    if (live && live > (goals[d] || 0)) rememberGoal(d, live);
+    return live || goals[d] || null;
+  }
+  return goals[d] || null;
+}
+let goalSaveTimer = null;
+function rememberGoal(d, ml) {
+  goals = { ...goals, [d]: Math.round(ml) };
+  clearTimeout(goalSaveTimer);
+  goalSaveTimer = setTimeout(() => saveSettings(), 3000);
+}
+async function syncGoals() {
+  try {
+    const hist = await goalHistory(conn, 14);
+    let changed = false;
+    for (const [d, ml] of Object.entries(hist)) {
+      if (Math.round(ml) > (goals[d] || 0)) { goals = { ...goals, [d]: Math.round(ml) }; changed = true; }
+    }
+    if (changed) { await saveSettings(); render(); }
+  } catch (e) { console.warn("goal history", e); }
+}

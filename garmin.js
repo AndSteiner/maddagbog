@@ -130,5 +130,31 @@ export const walkOf = (acts) => sumOf(acts.filter((a) => isWalk(a.type)));
 const TYPE_DA = { running: "Løb", walking: "Gang", cycling: "Cykling", swimming: "Svømning", hiking: "Vandretur", strength_training: "Styrketræning", indoor_cycling: "Indendørs cykling", treadmill_running: "Løbebånd", yoga: "Yoga" };
 export const activityType = (t) => TYPE_DA[t] || "";
 
-// Daily hydration goal in ml from Garmin (read together with the activities).
+// Daily hydration goal in ml from Garmin (read together with the activities). Today only.
 export const hydrationGoal = () => actCache.hydrationGoal;
+
+// Hydration goal per earlier day, from Home Assistant's history of the goal sensor.
+// Garmin raises the goal during the day after activity, so a day's goal is its highest value.
+// HA keeps about 10 days of history; app.js stores the results so older days keep theirs.
+export async function goalHistory(conn, days = 14) {
+  if (available === false) return {};
+  const states = await conn.sendMessagePromise({ type: "get_states" });
+  const ent = states.find((x) => /garmin_connect_hydration_goal$/.test(x.entity_id));
+  if (!ent) return {};
+  const start = new Date(); start.setDate(start.getDate() - days); start.setHours(0, 0, 0, 0);
+  const res = await conn.sendMessagePromise({
+    type: "history/history_during_period",
+    start_time: start.toISOString(),
+    entity_ids: [ent.entity_id],
+    minimal_response: true, no_attributes: true, significant_changes_only: false,
+  });
+  const out = {};
+  for (const r of (res && res[ent.entity_id]) || []) {
+    const v = parseFloat(r.s ?? r.state);
+    const t = r.lu ?? r.last_updated;
+    if (!(v > 0) || t == null) continue;
+    const d = localDate(typeof t === "number" ? t * 1000 : t);
+    out[d] = Math.max(out[d] || 0, v);
+  }
+  return out;
+}
