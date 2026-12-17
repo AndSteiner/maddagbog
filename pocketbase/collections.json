@@ -1,5 +1,6 @@
 [
   {
+    "id": "pbc_md_entries",
     "name": "entries",
     "type": "base",
     "listRule": "user = @request.auth.id",
@@ -8,21 +9,123 @@
     "updateRule": "user = @request.auth.id && (@request.body.user:isset = false || @request.body.user = @request.auth.id)",
     "deleteRule": "user = @request.auth.id",
     "fields": [
-      { "name": "user", "type": "relation", "required": true, "collectionId": "_pb_users_auth_", "cascadeDelete": true, "maxSelect": 1 },
-      { "name": "date", "type": "text", "required": true, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
-      { "name": "time", "type": "text", "pattern": "^(\\d{2}:\\d{2})?$" },
-      { "name": "meal", "type": "text", "required": true },
-      { "name": "text", "type": "text", "required": true, "max": 2000 },
-      { "name": "note", "type": "text", "max": 5000 },
-      { "name": "kcal", "type": "number" },
-      { "name": "sev", "type": "text" },
-      { "name": "legacy_uid", "type": "text" },
-      { "name": "created", "type": "autodate", "onCreate": true, "onUpdate": false },
-      { "name": "updated", "type": "autodate", "onCreate": true, "onUpdate": true }
+      {
+        "id": "relation_entries_user",
+        "name": "user",
+        "type": "relation",
+        "required": true,
+        "collectionId": "_pb_users_auth_",
+        "cascadeDelete": true,
+        "maxSelect": 1,
+        "hidden": false,
+        "presentable": false,
+        "system": false
+      },
+      {
+        "id": "text_entries_date",
+        "name": "date",
+        "type": "text",
+        "required": true,
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+        "hidden": false,
+        "presentable": false,
+        "system": false
+      },
+      {
+        "id": "text_entries_time",
+        "name": "time",
+        "type": "text",
+        "pattern": "^(\\d{2}:\\d{2})?$",
+        "hidden": false,
+        "presentable": false,
+        "system": false,
+        "required": false
+      },
+      {
+        "id": "text_entries_meal",
+        "name": "meal",
+        "type": "text",
+        "required": true,
+        "hidden": false,
+        "presentable": false,
+        "system": false
+      },
+      {
+        "id": "text_entries_text",
+        "name": "text",
+        "type": "text",
+        "required": true,
+        "max": 2000,
+        "hidden": false,
+        "presentable": false,
+        "system": false
+      },
+      {
+        "id": "text_entries_note",
+        "name": "note",
+        "type": "text",
+        "max": 5000,
+        "hidden": false,
+        "presentable": false,
+        "system": false,
+        "required": false
+      },
+      {
+        "id": "number_entries_kcal",
+        "name": "kcal",
+        "type": "number",
+        "hidden": false,
+        "presentable": false,
+        "system": false,
+        "required": false
+      },
+      {
+        "id": "text_entries_sev",
+        "name": "sev",
+        "type": "text",
+        "hidden": false,
+        "presentable": false,
+        "system": false,
+        "required": false
+      },
+      {
+        "id": "text_entries_legacy_uid",
+        "name": "legacy_uid",
+        "type": "text",
+        "hidden": false,
+        "presentable": false,
+        "system": false,
+        "required": false
+      },
+      {
+        "id": "autodate_entries_created",
+        "name": "created",
+        "type": "autodate",
+        "onCreate": true,
+        "onUpdate": false,
+        "hidden": false,
+        "presentable": false,
+        "system": false,
+        "required": false
+      },
+      {
+        "id": "autodate_entries_updated",
+        "name": "updated",
+        "type": "autodate",
+        "onCreate": true,
+        "onUpdate": true,
+        "hidden": false,
+        "presentable": false,
+        "system": false,
+        "required": false
+      }
     ],
-    "indexes": ["CREATE INDEX `idx_entries_user_date` ON `entries` (`user`, `date`)"]
+    "indexes": [
+      "CREATE INDEX `idx_entries_user_date` ON `entries` (`user`, `date`)"
+    ]
   },
   {
+    "id": "pbc_md_settings",
     "name": "settings",
     "type": "base",
     "listRule": "user = @request.auth.id",
@@ -31,11 +134,53 @@
     "updateRule": "user = @request.auth.id && (@request.body.user:isset = false || @request.body.user = @request.auth.id)",
     "deleteRule": "user = @request.auth.id",
     "fields": [
-      { "name": "user", "type": "relation", "required": true, "collectionId": "_pb_users_auth_", "cascadeDelete": true, "maxSelect": 1 },
-      { "name": "data", "type": "json", "maxSize": 2000000 },
-      { "name": "created", "type": "autodate", "onCreate": true, "onUpdate": false },
-      { "name": "updated", "type": "autodate", "onCreate": true, "onUpdate": true }
+      {
+        "id": "relation_settings_user",
+        "name": "user",
+        "type": "relation",
+        "required": true,
+        "collectionId": "_pb_users_auth_",
+        "cascadeDelete": true,
+        "maxSelect": 1,
+        "hidden": false,
+        "presentable": false,
+        "system": false
+      },
+      {
+        "id": "json_settings_data",
+        "name": "data",
+        "type": "json",
+        "maxSize": 2000000,
+        "hidden": false,
+        "presentable": false,
+        "system": false,
+        "required": false
+      },
+      {
+        "id": "autodate_settings_created",
+        "name": "created",
+        "type": "autodate",
+        "onCreate": true,
+        "onUpdate": false,
+        "hidden": false,
+        "presentable": false,
+        "system": false,
+        "required": false
+      },
+      {
+        "id": "autodate_settings_updated",
+        "name": "updated",
+        "type": "autodate",
+        "onCreate": true,
+        "onUpdate": true,
+        "hidden": false,
+        "presentable": false,
+        "system": false,
+        "required": false
+      }
     ],
-    "indexes": ["CREATE UNIQUE INDEX `idx_settings_user` ON `settings` (`user`)"]
+    "indexes": [
+      "CREATE UNIQUE INDEX `idx_settings_user` ON `settings` (`user`)"
+    ]
   }
 ]
