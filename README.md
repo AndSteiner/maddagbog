@@ -1,8 +1,8 @@
 # 🍽️ Maddagbog
 
-A small, installable food diary web app. There's no separate backend: the
-diary lives in **Home Assistant** as a to-do list (`todo.maddagbog`, from the
-*Local To-do* integration), so it's the same on every device and changes appear live.
+A small, installable food diary web app. The diary lives in **PocketBase** on the
+home server, so it's the same on every device and changes appear live. You log in
+with Home Assistant, which also supplies Garmin data.
 
 ## Features
 
@@ -35,15 +35,15 @@ Food data: Frida 5.5, DTU Fødevareinstituttet (frida.fooddata.dk), converted to
 
 ## Database
 
-The diary can live in two places:
-
-- **Home Assistant to-do list** (the original): one item per entry, settings as JSON in one item.
-- **PocketBase** on the home server (recommended): real tables (`entries`, `settings`), live updates, one user per login. Import `pocketbase/collections.json` under *Settings → Import collections*, create a user in the `users` collection, then log in under ⋯ → Database in the app. The app copies everything from Home Assistant (safe to run again; copied entries are skipped) and leaves the list in Home Assistant as a backup. Home Assistant is still used for Garmin data.
+The diary lives in **PocketBase** on the home server: real tables (`entries`, `settings`),
+live updates, one user per login. Log in under ⋯ → Database. Home Assistant is only used
+for the app login and Garmin data. (Until December 2026 the diary was a Home Assistant
+to-do list; that list has been removed and a backup kept.)
 
 ## Setup
 
-1. **Create the list in Home Assistant** (already done): Settings → Devices & services →
-   Add integration → *Local To-do* → name it `Maddagbog`.
+1. **PocketBase:** import `pocketbase/collections.json` under *Settings → Import collections*
+   (turn on *Merge with the existing collections*) and create a user in `users`.
 2. **Turn on GitHub Pages:** in this repo, go to Settings → Pages → Source: *Deploy from a branch* →
    branch `main`, folder `/ (root)`. The app will be at
    `https://<username>.github.io/<repo-name>/`.

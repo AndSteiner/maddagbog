@@ -14,16 +14,16 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=56";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=56";
-import * as PB from "./pb.js?v=56";
-import { initTools } from "./tools.js?v=56";
-import { initWeek } from "./week.js?v=56";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=56";
+import { assessDay, patterns } from "./fructose.js?v=57";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=57";
+import * as PB from "./pb.js?v=57";
+import { initTools } from "./tools.js?v=57";
+import { initWeek } from "./week.js?v=57";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=57";
 import {
-  MEALS, SEVERITIES, SETTINGS_SUMMARY, mealOf, sevName, isSymptom, parseItem, toServiceData, sortEntries,
+  MEALS, SEVERITIES, mealOf, sevName, isSymptom, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=56";
+} from "./diary.js?v=57";
 
 // ---------- local settings (per device) ----------
 const LS = {
@@ -48,7 +48,7 @@ const el = {
   form: $("entry-form"), meals: $("meals"), time: $("time"), what: $("what"), note: $("note"),
   save: $("save"), cancelEdit: $("cancel-edit"),
   count: $("count"), copyDay: $("copy-day"), entries: $("entries"), empty: $("empty"),
-  menu: $("menu"), listSelect: $("list-select"), connectedTo: $("connected-to"),
+  menu: $("menu"), connectedTo: $("connected-to"),
   logout: $("logout"), menuClose: $("menu-close"),
   sevRow: $("sev-row"), sevs: $("sevs"),
   ownForm: $("own-form"), ownWord: $("own-word"), ownLevel: $("own-level"), ownList: $("own-list"),
@@ -65,7 +65,6 @@ const el = {
 // ---------- state ----------
 let conn = null;
 let auth = null;
-let entityId = store.get(LS.entity) || "todo.maddagbog";
 let entries = [];        // parsed items: { uid, text, date, time, meal, note }
 let unsubscribe = null;
 let day = ymd(new Date());
@@ -73,7 +72,6 @@ let meal = guessMeal();
 let editing = null;      // entry being edited
 let undoFn = null;       // what "Fortryd" does for the current toast
 let sev = "let";         // severity for stomach-symptom entries
-let settingsItem = null; // the to-do item that holds settings
 let own = [];            // own foods: [{ word, level }]
 let products = {};       // own products by barcode: { code: { name, kcal100, unit, size, ingredients } }
 let recipes = [];        // saved recipes: [{ name, rows, portions }]
@@ -82,7 +80,6 @@ const DEFAULT_DRINKS = [{ name: "Vand", ml: 250, kcal: 0 }, { name: "Kaffe", ml:
 let drinks = DEFAULT_DRINKS; // quick-add drinks: [{ name, ml, kcal }]
 let hydrationSync = false;   // send quick-drink ml to Garmin
 let garminReady = false;     // Home Assistant has the Garmin Connect integration
-let backend = "ha";          // where the diary is stored: "ha" (to-do list) or "pb" (PocketBase)
 
 function guessMeal() {
   const h = new Date().getHours();
@@ -125,16 +122,16 @@ async function start() {
 
 async function connect() {
   conn = await createConnection({ auth });
-  conn.addEventListener("ready", () => { setStatus("online"); if (backend === "ha") subscribe(); });
+  conn.addEventListener("ready", () => setStatus("online"));
   conn.addEventListener("disconnected", () => setStatus("offline"));
   conn.addEventListener("reconnect-error", (_c, err) => {
     if (err === ERR_INVALID_AUTH) handleAuthError(err);
   });
   setStatus("online");
   showMain();
-  await loadLists();
-  backend = (await PB.ready().catch(() => false)) ? "pb" : "ha";
-  await subscribe();
+  // The diary lives in PocketBase; Home Assistant is only used for login and Garmin.
+  if (await PB.ready().catch(() => false)) await subscribe();
+  else askPbLogin();
   detectGarmin(conn).then((ok) => {
     garminReady = ok;
     $("garmin-settings").hidden = !ok;
@@ -189,25 +186,6 @@ el.tokenLogin.addEventListener("click", async () => {
   try { await connect(); } catch (err) { handleAuthError(err); }
 });
 
-// ---------- lists ----------
-async function loadLists() {
-  const states = await conn.sendMessagePromise({ type: "get_states" });
-  const lists = states.filter((s) => s.entity_id.startsWith("todo."));
-  if (!lists.some((s) => s.entity_id === entityId)) {
-    const guess = lists.find((s) => /mad|food|diary|dagbog/i.test(s.entity_id + (s.attributes.friendly_name || "")));
-    if (guess) entityId = guess.entity_id;
-    else toast(`Fandt ikke listen ${entityId} – vælg en liste under ⋯`);
-  }
-  el.listSelect.innerHTML = "";
-  for (const s of lists) {
-    const opt = document.createElement("option");
-    opt.value = s.entity_id;
-    opt.textContent = s.attributes.friendly_name || s.entity_id;
-    opt.selected = s.entity_id === entityId;
-    el.listSelect.append(opt);
-  }
-}
-
 // One place where loaded data becomes app state, whichever backend it came from.
 function applyData(list, settings) {
   own = Array.isArray(settings.foods) ? settings.foods : [];
@@ -226,41 +204,19 @@ function applyData(list, settings) {
 
 async function subscribe() {
   if (unsubscribe) { try { await unsubscribe(); } catch {} unsubscribe = null; }
-  if (backend === "pb") {
-    await PB.start(({ entries: list, settings }) => applyData(list, settings));
-    unsubscribe = async () => PB.stop();
-    return;
-  }
-  unsubscribe = await conn.subscribeMessage(
-    (event) => {
-      const items = event.items || [];
-      settingsItem = items.find((i) => i.summary === SETTINGS_SUMMARY && !i.due) || null;
-      let settings = {};
-      try { settings = (settingsItem && JSON.parse(settingsItem.description || "{}")) || {}; } catch {}
-      applyData(items.filter((i) => i !== settingsItem).map(parseItem).filter((e) => e.date), settings);
-    },
-    { type: "todo/item/subscribe", entity_id: entityId },
-  );
+  await PB.start(({ entries: list, settings }) => applyData(list, settings));
+  unsubscribe = async () => PB.stop();
 }
 
-// Read the Home Assistant list once (for moving it to PocketBase).
-async function readHaList() {
-  const res = await conn.sendMessagePromise({ type: "call_service", domain: "todo", service: "get_items", service_data: { status: ["needs_action", "completed"] }, target: { entity_id: entityId }, return_response: true });
-  const items = res.response[entityId].items || [];
-  const sItem = items.find((i) => i.summary === SETTINGS_SUMMARY && !i.due);
-  let settings = {};
-  try { settings = (sItem && JSON.parse(sItem.description || "{}")) || {}; } catch {}
-  return { list: items.filter((i) => i !== sItem).map(parseItem).filter((e) => e.date), settings };
+// No (valid) PocketBase login on this device: open the menu at the login form.
+function askPbLogin() {
+  toast("Log ind på PocketBase under ⋯ for at se dagbogen");
+  renderDbSettings();
+  el.menu.showModal();
 }
 
 // ---------- actions ----------
-const callTodo = (service, data) =>
-  conn.sendMessagePromise({
-    type: "call_service", domain: "todo", service,
-    service_data: data, target: { entity_id: entityId },
-  });
-
-const saveNew = (entry) => (backend === "pb" ? PB.add(entry) : callTodo("add_item", toServiceData(entry)));
+const saveNew = (entry) => PB.add(entry);
 
 async function addEntry(entry) {
   try { await saveNew(entry); toast("Gemt"); }
@@ -270,11 +226,7 @@ async function addEntry(entry) {
 async function updateEntry(old, entry) {
   entries = entries.map((e) => (e.uid === old.uid ? { ...entry, uid: old.uid } : e)); render();
   try {
-    if (backend === "pb") await PB.update(old.uid, entry);
-    else {
-      const { item, ...rest } = toServiceData(entry);
-      await callTodo("update_item", { item: old.uid, rename: item, ...rest });
-    }
+    await PB.update(old.uid, entry);
     toast("Rettet");
   } catch (err) { fail(err); }
 }
@@ -282,8 +234,7 @@ async function updateEntry(old, entry) {
 async function removeEntry(entry) {
   entries = entries.filter((e) => e.uid !== entry.uid); render();
   try {
-    if (backend === "pb") await PB.remove(entry.uid);
-    else await callTodo("remove_item", { item: entry.uid });
+    await PB.remove(entry.uid);
     toast("Slettet", () => addEntry(entry));
   } catch (err) { fail(err); }
 }
@@ -981,11 +932,8 @@ async function saveOwn(next) {
 
 async function saveSettings() {
   const data = { foods: own, drinks, hydrationSync, products, recipes, goals };
-  const description = JSON.stringify(data);
   try {
-    if (backend === "pb") await PB.saveSettings(data);
-    else if (settingsItem) await callTodo("update_item", { item: settingsItem.uid, description });
-    else await callTodo("add_item", { item: SETTINGS_SUMMARY, description });
+    await PB.saveSettings(data);
   } catch (err) { fail(err); }
 }
 
@@ -1098,16 +1046,15 @@ el.menuBtn.addEventListener("click", () => {
   el.menu.showModal();
 });
 
-// ---------- database: Home Assistant list or PocketBase ----------
+// ---------- database: PocketBase ----------
 function renderDbSettings() {
-  const onPb = backend === "pb";
+  const onPb = !!PB.who();
   $("db-status").textContent = onPb
-    ? `Dagbogen ligger i PocketBase (${PB.pbUrl()}) som ${PB.who()}. Home Assistant bruges kun til Garmin.`
-    : "Dagbogen ligger i en to-do-liste i Home Assistant.";
+    ? `Dagbogen ligger i PocketBase (${PB.pbUrl()}) som ${PB.who()}. Home Assistant bruges kun til login og Garmin.`
+    : "Log ind på PocketBase for at se og skrive i dagbogen.";
   $("pb-form").hidden = onPb;
   $("pb-on").hidden = !onPb;
-  $("list-row").hidden = onPb;
-  if (!$("pb-url").value) $("pb-url").value = PB.pbUrl();
+  if (!$("pb-url").value) $("pb-url").value = PB.pbUrl() || "https://db.amsteiner.dk";
 }
 $("pb-form").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -1116,12 +1063,8 @@ $("pb-form").addEventListener("submit", async (e) => {
   try {
     await PB.login($("pb-url").value, $("pb-email").value.trim(), $("pb-password").value);
     $("pb-password").value = "";
-    msg.textContent = "Flytter dagbogen fra Home Assistant…";
-    const { list, settings } = await readHaList();
-    const r = await PB.importEntries(list, settings, (done, total) => { msg.textContent = `Flytter… ${done} af ${total}`; });
-    backend = "pb";
     await subscribe();
-    msg.textContent = `Færdig: ${r.copied} registreringer flyttet${r.skipped ? `, ${r.skipped} fandtes allerede` : ""}. Listen i Home Assistant er urørt.`;
+    msg.textContent = "";
     renderDbSettings();
   } catch (err) {
     console.error(err);
@@ -1131,18 +1074,13 @@ $("pb-form").addEventListener("submit", async (e) => {
   }
 });
 $("pb-off").addEventListener("click", async () => {
-  if (!confirm("Gå tilbage til listen i Home Assistant? Registreringer lavet i PocketBase følger ikke med.")) return;
+  if (!confirm("Log ud af PocketBase på denne enhed? Dagbogen bliver liggende på serveren.")) return;
+  if (unsubscribe) { try { await unsubscribe(); } catch {} unsubscribe = null; }
   PB.logout();
-  backend = "ha";
-  await subscribe();
+  entries = []; render();
   renderDbSettings();
 });
 el.menuClose.addEventListener("click", () => el.menu.close());
-el.listSelect.addEventListener("change", async () => {
-  entityId = el.listSelect.value;
-  store.set(LS.entity, entityId);
-  await subscribe();
-});
 el.logout.addEventListener("click", async () => {
   if (!confirm("Log ud på denne enhed?")) return;
   try { if (!store.get(LS.llt)) await auth?.revoke(); } catch {}
