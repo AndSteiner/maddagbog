@@ -30,6 +30,11 @@ with Home Assistant, which also supplies Garmin data.
 - **Scan** a barcode with the camera: kcal and ingredients from Open Food Facts, a fructose verdict from the ingredients, and an amount picker. Products not in Open Food Facts can be read from a **label photo** (OCR on the phone with Tesseract.js) and are remembered by barcode in the settings item.
 - **Tjek**: look up a food or dish. Fructose verdict from the app's rules (free fructose, sorbitol and other polyols) plus real fructose/glucose/sorbitol numbers from Frida.
 - **Opskrift**: recipe calculator with Frida kcal per ingredient, portions in total and eaten, and fructose flags for your share. Recipes can be saved and reused.
+  - **Import**: take a screenshot of an online recipe (or paste the text) and the ingredient list is read on the phone (OCR). Units like "½ spsk.", "1 fed", "6 stk" are turned into grams and matched to Frida; rows the app is unsure about get a ⚠ (tap it to approve). Foods Frida lacks (noodles, duck fat, stock …) come from a small list in `extrafoods.js`, marked "skøn".
+  - **Scan / foto af vare** on a row: the pack's barcode or label photo fills in kcal per 100 g, the ingredients and the pack weight – no weighing.
+  - **Tør/kogt** on pasta, rice and noodles switches the kcal per 100 g between dry and cooked weight.
+- **Foto af måltid** (📸): snap a picture now; an entry is saved at once with the time and a guessed meal. Open it later with the pencil to say what it was. Needs the `photo` field in the `entries` collection – import `pocketbase/collections.json` again (merge) once.
+- The kcal estimate from text also uses Frida for foods the portion list lacks, and understands "spsk" and "tsk" ("2 spsk olie").
 
 Food data: Frida 5.5, DTU Fødevareinstituttet (frida.fooddata.dk), converted to `foods.json` with `scripts/frida2json.py`.
 
