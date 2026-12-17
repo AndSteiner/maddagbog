@@ -98,6 +98,26 @@
         "required": false
       },
       {
+        "id": "file_entries_photo",
+        "name": "photo",
+        "type": "file",
+        "hidden": false,
+        "presentable": false,
+        "system": false,
+        "required": false,
+        "maxSelect": 1,
+        "maxSize": 8388608,
+        "mimeTypes": [
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ],
+        "thumbs": [
+          "200x200"
+        ],
+        "protected": false
+      },
+      {
         "id": "autodate_entries_created",
         "name": "created",
         "type": "autodate",

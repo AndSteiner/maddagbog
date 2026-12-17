@@ -1,7 +1,8 @@
 // Food lookup: the Danish food composition database (Frida, DTU) when foods.json is present,
 // plus the app's own fruktose rules. Frida gives kcal and, for many foods, fructose,
 // glucose and sorbitol per 100 g, so free fructose can be computed from real numbers.
-import { matchText } from "./fructose.js?v=57";
+import { matchText } from "./fructose.js?v=58";
+import { EXTRA } from "./extrafoods.js?v=58";
 
 let foods = null; // [{ n, k, fru, glu, sor, man, l }]  l = lowercase name for search
 let loading = null;
@@ -9,7 +10,7 @@ let loading = null;
 export function loadFoods() {
   if (foods) return Promise.resolve(foods);
   if (!loading) {
-    loading = fetch("foods.json?v=57")
+    loading = fetch("foods.json?v=58")
       .then((r) => (r.ok ? r.json() : { rows: [] }))
       .catch(() => ({ rows: [] }))
       .then((j) => {
@@ -20,6 +21,8 @@ export function loadFoods() {
           o.l = (o.n || "").toLowerCase();
           return o;
         });
+        // ingredients Frida lacks (noodles, duck fat, stock …), marked "skøn" in the name
+        for (const [n, k, fru, glu, sor] of EXTRA) foods.push({ n, k, fru, glu, sor, man: null, l: n.toLowerCase(), extra: true });
         foods.source = j.source || "";
         return foods;
       });
@@ -30,8 +33,7 @@ export function loadFoods() {
 const norm = (s) => (s || "").toLowerCase().trim();
 
 // Search by words: every word must appear; names that start with the first word rank first.
-export async function searchFoods(q, limit = 20) {
-  const list = await loadFoods();
+export function searchList(list, q, limit = 20) {
   const words = norm(q).split(/[\s,]+/).filter(Boolean);
   if (!words.length) return [];
   const hits = [];
@@ -43,6 +45,9 @@ export async function searchFoods(q, limit = 20) {
   hits.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   return hits.slice(0, limit).map((h) => h[2]);
 }
+export async function searchFoods(q, limit = 20) { return searchList(await loadFoods(), q, limit); }
+// Synchronous access once foods.json has loaded (null before that); used by the kcal estimate.
+export const foodsSync = () => foods;
 
 // Thresholds per portion, rounded from Monash University's cut-offs:
 // excess fructose over glucose ≈ 0.15 g, sorbitol ≈ 0.2 g gives symptoms in sensitive people.

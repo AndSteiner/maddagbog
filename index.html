@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=57">
+  <link rel="stylesheet" href="style.css?v=58">
 </head>
 <body>
   <!-- Setup screen: shown until we have a working connection -->
@@ -178,6 +178,8 @@
         <button type="button" data-tool="scan"><span aria-hidden="true">📷</span> Scan</button>
         <button type="button" data-tool="recipe"><span aria-hidden="true">🍲</span> Opskrift</button>
         <button type="button" data-tool="lookup"><span aria-hidden="true">🔎</span> Tjek</button>
+        <button type="button" id="photo-btn" title="Tag et billede nu – udfyld senere"><span aria-hidden="true">📸</span> Foto</button>
+        <input type="file" id="photo-in" accept="image/*" capture="environment" hidden>
       </div>
       <p id="write-head" class="write-head">Eller skriv selv</p>
       <label for="what" class="sr-only">Hvad spiste eller drak du?</label>
@@ -306,6 +308,6 @@
 
   <div id="toast" class="toast" hidden><span id="toast-msg"></span><button id="toast-undo" class="link-btn" hidden>Fortryd</button></div>
 
-  <script type="module" src="app.js?v=57"></script>
+  <script type="module" src="app.js?v=58"></script>
 </body>
 </html>

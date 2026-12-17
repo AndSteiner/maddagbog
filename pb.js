@@ -19,6 +19,8 @@ const toEntry = (r) => ({
   note: r.note || "",
   kcal: r.kcal === null || r.kcal === undefined || r.kcal === "" ? null : r.kcal,
   ...(r.meal === "mave" ? { sev: r.sev || "let" } : {}),
+  // photo of the meal (optional): a small thumbnail for the list and the full picture
+  ...(r.photo ? { photoThumb: pb.files.getURL(r, r.photo, { thumb: "200x200" }), photoUrl: pb.files.getURL(r, r.photo) } : {}),
 });
 const toRecord = (e) => ({
   date: e.date,
@@ -96,9 +98,19 @@ export function stop() {
 
 const me = () => pb.authStore.record?.id;
 
+// entry.photoFile (a Blob) uploads a photo with the entry. Returns { id, photo }:
+// photo is false if PocketBase did not keep it (the collection has no `photo` field yet).
 export async function add(entry) {
-  const r = await pb.collection("entries").create({ ...toRecord(entry), user: me() });
-  return r.id;
+  const body = { ...toRecord(entry), user: me() };
+  if (entry.photoFile) {
+    const fd = new FormData();
+    for (const [k, v] of Object.entries(body)) if (v != null) fd.append(k, String(v));
+    fd.append("photo", entry.photoFile, "maaltid.jpg");
+    const r = await pb.collection("entries").create(fd);
+    return { id: r.id, photo: !!r.photo };
+  }
+  const r = await pb.collection("entries").create(body);
+  return { id: r.id, photo: false };
 }
 export async function update(uid, entry) { await pb.collection("entries").update(uid, toRecord(entry)); }
 export async function remove(uid) { await pb.collection("entries").delete(uid); }

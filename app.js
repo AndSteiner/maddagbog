@@ -14,16 +14,17 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=57";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=57";
-import * as PB from "./pb.js?v=57";
-import { initTools } from "./tools.js?v=57";
-import { initWeek } from "./week.js?v=57";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=57";
+import { assessDay, patterns } from "./fructose.js?v=58";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=58";
+import * as PB from "./pb.js?v=58";
+import { initTools } from "./tools.js?v=58";
+import { loadFoods } from "./foods.js?v=58";
+import { initWeek } from "./week.js?v=58";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=58";
 import {
   MEALS, SEVERITIES, mealOf, sevName, isSymptom, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=57";
+} from "./diary.js?v=58";
 
 // ---------- local settings (per device) ----------
 const LS = {
@@ -224,7 +225,7 @@ async function addEntry(entry) {
 }
 
 async function updateEntry(old, entry) {
-  entries = entries.map((e) => (e.uid === old.uid ? { ...entry, uid: old.uid } : e)); render();
+  entries = entries.map((e) => (e.uid === old.uid ? { ...entry, uid: old.uid, photoThumb: old.photoThumb, photoUrl: old.photoUrl } : e)); render();
   try {
     await PB.update(old.uid, entry);
     toast("Rettet");
@@ -1018,6 +1019,14 @@ function entryRow(e) {
     meta.append(n);
   }
   body.append(text, meta);
+  if (e.photoThumb) {
+    const a = document.createElement("a");
+    a.href = e.photoUrl; a.target = "_blank"; a.rel = "noopener";
+    const img = document.createElement("img");
+    img.className = "thumb"; img.loading = "lazy"; img.alt = "Foto af måltidet"; img.src = e.photoThumb;
+    a.append(img);
+    body.append(a);
+  }
 
   const acts = document.createElement("div");
   acts.className = "acts";
@@ -1486,6 +1495,38 @@ function fillComposer({ text, kcal, note, meal: m }) {
   updateOpts();
   el.save.focus();
 }
+// ---------- photo of a meal: snap now, fill in later ----------
+// Saves an entry at once (now, with the meal guessed from the clock) with the photo on it.
+// Open it with the pencil later to write what it was; the app estimates the rest.
+async function photoBlob(file) {
+  const bmp = await createImageBitmap(file);
+  const s = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("Billedet kunne ikke gøres mindre"))), "image/jpeg", 0.82));
+}
+$("photo-btn").addEventListener("click", () => $("photo-in").click());
+$("photo-in").addEventListener("change", async (ev) => {
+  const f = ev.target.files[0];
+  ev.target.value = "";
+  if (!f) return;
+  try {
+    const now = new Date();
+    const entry = {
+      date: ymd(now), time: nowHM(),
+      meal: guessMeal(), text: "Måltid (foto) – ret og beskriv", note: "", kcal: null,
+      photoFile: await photoBlob(f),
+    };
+    const r = await PB.add(entry);
+    closeComposer();
+    if (day !== entry.date) goDay(entry.date);
+    toast(r.photo ? "Foto gemt – tryk på blyanten for at beskrive det" : "Gemt, men PocketBase mangler fotofeltet – importér pocketbase/collections.json igen");
+  } catch (err) { fail(err); }
+});
+
+// Frida powers the kcal estimate for foods the portion list lacks; estimates refresh once it has loaded.
+loadFoods().then(() => { if (entries.length) render(); });
 initTools({
   own: () => own,
   products: () => products,

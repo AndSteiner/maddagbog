@@ -7,6 +7,9 @@
 //   it, or ends with it (Danish compounds: "grydebrød" → brød, "peberspegepølse" → spegepølse).
 // count: pieces in the portion (so "12 stk sushi" = 1.5 portions).
 // per100: kcal per 100 ml for drinks; bottle: ml in a bottle.
+import { foodsSync, searchList } from "./foods.js?v=58";
+import { density, toGrams, parseQty } from "./units.js?v=58";
+
 const P = (name, portion, kcal, type, keys, extra = {}) => ({ name, portion, kcal, type, keys: keys.split(" "), ...extra });
 const PORTIONS = [
   // dishes
@@ -137,6 +140,11 @@ function quantity(text) {
   if (wt) q.g = parseFloat(wt[1].replace(",", ".")) * (wt[2] === "kg" ? 1000 : 1);
   const frac = t.match(/(\d+)\s*\/\s*(\d+)/);
   if (frac && +frac[2]) q.fraction = +frac[1] / +frac[2];
+  const sp = t.match(/(\d+(?:[.,]\d+)?(?:\s*\/\s*\d+)?|[½¼¾]|\b(?:en|et|to|tre|halv)\b)?\s*(spsk|tsk)\b\.?/);
+  if (sp) {
+    const n = sp[1] ? (NUM_WORDS[sp[1]] ?? parseQty(sp[1]) ?? 1) : 1;
+    q.spoon = n * (sp[2] === "spsk" ? 15 : 5);   // ml
+  }
   if (/\bflaske|\bflasker/.test(t)) q.bottle = true;
   if (/\bglas\b/.test(t)) q.glass = true;
   const times = t.match(/(\d+(?:[.,]\d+)?)\s*(?:[x×]|stk|stykker|skiver|skive|kugler|kopper|kop|glas|flasker|flaske)(?![a-zæøå])/);
@@ -151,6 +159,12 @@ function quantity(text) {
 }
 
 function kcalFor(item, q) {
+  if (item.frida != null) {   // a food from Frida: kcal per 100 g
+    const d = density(item.name);
+    let g = q.g ?? (q.spoon != null ? q.spoon * d : q.ml != null ? q.ml * d : null);
+    if (g == null) g = toGrams(q.fraction ?? q.n ?? 1, null, item.name).g;
+    return (item.frida * g) / 100;
+  }
   if (q.g != null && item.g100 != null && q.ml == null) return (item.g100 * q.g) / 100;
   if (item.per100 != null) {
     let ml = q.ml;
@@ -162,6 +176,25 @@ function kcalFor(item, q) {
   let mult = q.fraction ?? 1;
   if (q.n != null) mult = item.count ? q.n / item.count : q.n;
   return item.kcal * mult;
+}
+
+// Frida fallback for a piece of text the portion list does not know: "aubergine", "2 spsk olie".
+// Only a word that IS the food (or its plural) counts, never half a compound ("soja" in "sojadressing").
+const STOP = new Set(["lidt", "med", "uden", "til", "stegt", "kogt", "kogte", "bagt", "hjemmelavet", "frisk", "friske", "hakket", "skive", "skiver", "stykke", "stykker", "portion", "portioner"]);
+function fridaItem(chunk) {
+  const list = foodsSync();
+  if (!list) return null;
+  const FALLBACK = { olie: "rapsolie", madolie: "rapsolie" };
+  const words = (norm(chunk).match(WORD) || []).map((w) => FALLBACK[w] || w).filter((w) => w.length >= 4 && !STOP.has(w)).sort((a, b) => b.length - a.length);
+  const cooked = /\bkogt|\bkogte/.test(chunk), fried = /\bstegt/.test(chunk);
+  for (const w of words) {
+    const stems = [w, w.replace(/(er|e|r)$/, "")];
+    const hits = searchList(list, w.length > 5 ? w.slice(0, -1) : w, 40).filter((f) => stems.includes(f.l.split(",")[0].trim()));
+    if (!hits.length) continue;
+    const pick = (cooked && hits.find((f) => /kogt/.test(f.l))) || (fried && hits.find((f) => /stegt/.test(f.l))) || hits.find((f) => /\brå\b|\bråt\b/.test(f.l)) || hits[0];
+    return { name: pick.n.split(",")[0], type: "del", frida: pick.k, keys: [] };
+  }
+  return null;
 }
 
 // A piece of text that is only an amount, e.g. "2x750ml kander" – it belongs to the item before it.
@@ -181,6 +214,7 @@ export function estimateKcal(text) {
     const q = quantity(c);
     if (item) found.push({ item, q });
     else if (found.length && Object.keys(q).length && ONLY_QTY.test(c)) Object.assign(found[found.length - 1].q, q);
+    else { const fr = fridaItem(c); if (fr) found.push({ item: fr, q }); }
   }
   if (!found.length) return null;
   const hasDish = found.some((f) => f.item.type === "ret");
@@ -189,8 +223,8 @@ export function estimateKcal(text) {
   const seen = new Set();
   const parts = [];
   for (const f of counted) {
-    if (seen.has(f.item)) continue;
-    seen.add(f.item);
+    if (seen.has(f.item.name)) continue;
+    seen.add(f.item.name);
     parts.push({ name: f.item.name, kcal: Math.round(kcalFor(f.item, f.q)) });
   }
   const kcal = parts.reduce((s, p) => s + p.kcal, 0);

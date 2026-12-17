@@ -1,7 +1,9 @@
 // Tools that work without asking anyone: scan a barcode, read a label photo,
 // check a food for fructose and calculate a recipe. Results go into the normal composer.
-import { assessFood, searchFoods, loadFoods, LEVEL_TEXT } from "./foods.js?v=57";
-import { parseLabel } from "./label.js?v=57";
+import { assessFood, searchFoods, loadFoods, LEVEL_TEXT } from "./foods.js?v=58";
+import { parseLabel } from "./label.js?v=58";
+import { parseRecipe, withCook, kcalForCook } from "./recipeparse.js?v=58";
+import { COOK_FACTOR } from "./units.js?v=58";
 
 let api = null;              // hooks from app.js
 const dlg = () => document.getElementById("tool");
@@ -61,8 +63,10 @@ const dot = (level) => h("span", { class: "fx-dot", "data-level": level, title: 
 // ======================================================================
 let stream = null;
 let scanTimer = null;
+let pickTarget = null;       // set while a product is being picked for a recipe: (row) => void
 
-async function openScan() {
+async function openScan(pick = null) {
+  pickTarget = typeof pick === "function" ? pick : null;
   const status = h("p", { class: "muted-line", id: "scan-status" }, "Starter kameraet…");
   const video = h("video", { class: "scan-video", playsInline: true, muted: true, autoplay: true });
   const code = h("input", { type: "text", inputMode: "numeric", placeholder: "Eller skriv stregkoden", "aria-label": "Stregkode" });
@@ -174,22 +178,28 @@ function labelButton(text, code = null) {
 }
 
 let tesseract = null;
+// OCR a photo on the phone (Tesseract.js, Danish + English). → recognised text
+async function ocrText(fileObj, status, bar) {
+  if (!tesseract) tesseract = (await import("https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.esm.min.js")).default;
+  const worker = await tesseract.createWorker(["dan", "eng"], 1, {
+    logger: (m) => {
+      if (m.status === "recognizing text") { status.textContent = "Læser billedet…"; bar.style.width = `${round(m.progress * 100)}%`; }
+    },
+  });
+  const img = await shrink(fileObj);
+  const { data } = await worker.recognize(img);
+  await worker.terminate();
+  return data.text || "";
+}
+
 async function readLabel(fileObj, code) {
   const status = h("p", { class: "muted-line" }, "Indlæser tekstgenkendelse (første gang tager det lidt)…");
   const bar = h("i", {});
   show("Læs etiket", h("div", { class: "progress" }, bar), status);
   try {
-    if (!tesseract) tesseract = (await import("https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.esm.min.js")).default;
-    const worker = await tesseract.createWorker(["dan", "eng"], 1, {
-      logger: (m) => {
-        if (m.status === "recognizing text") { status.textContent = "Læser etiketten…"; bar.style.width = `${round(m.progress * 100)}%`; }
-      },
-    });
-    const img = await shrink(fileObj);
-    const { data } = await worker.recognize(img);
-    await worker.terminate();
-    const p = parseLabel(data.text || "");
-    productView({ code, name: "", source: "label", ...p, size: p.size?.amount ?? null, unit: p.size?.unit || p.unit, raw: data.text });
+    const text = await ocrText(fileObj, status, bar);
+    const p = parseLabel(text);
+    productView({ code, name: "", source: "label", ...p, size: p.size?.amount ?? null, unit: p.size?.unit || p.unit, raw: text });
   } catch (err) {
     console.warn(err);
     show("Læs etiket", h("p", {}, "Etiketten kunne ikke læses. Prøv igen tættere på og med mere lys, eller skriv tallene selv."),
@@ -250,6 +260,10 @@ function productView(p) {
     const amount = amt != null ? ` (${round(amt)} ${item.unit})` : "";
     const per = k != null ? `${k} kcal/100 ${item.unit}` : "";
     const note = [per, item.ingredients ? `Ingredienser: ${item.ingredients.slice(0, 240)}` : ""].filter(Boolean).join(". ");
+    if (pickTarget) {
+      const cb = pickTarget; pickTarget = null;
+      return cb(withCook({ n: `${name}${item.brand && !name.toLowerCase().includes(item.brand.toLowerCase()) ? ` (${item.brand})` : ""}`, k, g: amt ?? 100, own: true, ing: item.ingredients, pack: true }));
+    }
     closeTool();
     api.fill({ text: `${name}${item.brand && !name.toLowerCase().includes(item.brand.toLowerCase()) ? ` (${item.brand})` : ""}${amount}`, kcal, note, meal: item.unit === "ml" ? "drikke" : null });
   };
@@ -269,7 +283,7 @@ function productView(p) {
       total,
     ),
     chips,
-    h("button", { type: "button", class: "primary wide", onclick: use }, "Brug i dagbogen"),
+    h("button", { type: "button", class: "primary wide", onclick: use }, pickTarget ? "Brug i opskriften" : "Brug i dagbogen"),
     p.raw ? h("details", { class: "tool-raw" }, h("summary", {}, "Tekst fra billedet"), h("pre", {}, p.raw)) : null,
   );
   refresh();
@@ -356,7 +370,43 @@ function renderRecipe() {
   const portions = h("input", { type: "number", inputMode: "decimal", min: "0.1", step: "any", value: draft.portions, "aria-label": "Portioner i alt" });
   const eaten = h("input", { type: "number", inputMode: "decimal", min: "0", step: "any", value: draft.eaten, "aria-label": "Portioner du spiste" });
 
-  const addRow = (r) => { draft.rows.push(r); saveDraft(); add.value = ""; sugg.replaceChildren(); drawRows(); add.focus(); };
+  const addRow = (r) => { draft.rows.push(withCook(r)); saveDraft(); add.value = ""; sugg.replaceChildren(); drawRows(); add.focus(); };
+
+  // ---- import: screenshot / photo / pasted text → rows ----
+  const search = (q) => searchFoods(q, 12);
+  const importText = async (text) => {
+    const r = await parseRecipe(text, search);
+    if (!r.rows.length) { api.toast("Kunne ikke finde ingredienser i teksten"); return renderRecipe(); }
+    if (r.portions && !draft.rows.length) draft.portions = r.portions;
+    draft.rows.push(...r.rows);
+    saveDraft();
+    renderRecipe();
+    const n = r.rows.filter((x) => x.chk).length;
+    api.toast(`${r.rows.length} ingredienser tilføjet${n ? ` – tjek de ${n} med ⚠` : ""}`);
+  };
+  const importImage = async (file) => {
+    const status = h("p", { class: "muted-line" }, "Indlæser tekstgenkendelse (første gang tager det lidt)…");
+    const bar = h("i", {});
+    show("Læs opskrift", h("div", { class: "progress" }, bar), status);
+    try { await loadFoods(); await importText(await ocrText(file, status, bar)); }
+    catch (err) {
+      console.warn(err);
+      show("Læs opskrift", h("p", {}, "Billedet kunne ikke læses. Prøv et skærmbillede af ingredienslisten, eller indsæt teksten."),
+        h("button", { type: "button", class: "wide", onclick: renderRecipe }, "‹ Tilbage til opskriften"));
+    }
+  };
+  const fileIn = h("input", { type: "file", accept: "image/*", hidden: true });
+  fileIn.addEventListener("change", () => { if (fileIn.files[0]) importImage(fileIn.files[0]); });
+  const pasteIn = h("textarea", { rows: 6, placeholder: "Indsæt ingredienserne – én pr. linje, f.eks. “½ spsk. sennep”", "aria-label": "Ingredienser", hidden: true });
+  const pasteGo = h("button", { type: "button", class: "primary wide", hidden: true, onclick: () => importText(pasteIn.value) }, "Læs ingredienser");
+  const importRow = h("div", { class: "tool-import" },
+    h("div", { class: "row tool-actions" },
+      fileIn,
+      h("button", { type: "button", onclick: () => fileIn.click() }, "🖼️ Skærmbillede / foto"),
+      h("button", { type: "button", onclick: () => { pasteIn.hidden = pasteGo.hidden = !pasteIn.hidden; if (!pasteIn.hidden) pasteIn.focus(); } }, "📋 Indsæt tekst"),
+      h("button", { type: "button", onclick: () => openScan((row) => { draft.rows.push(row); saveDraft(); renderRecipe(); }) }, "📦 Scan / foto af vare"),
+    ),
+    pasteIn, pasteGo);
   add.addEventListener("input", () => {
     clearTimeout(add._t);
     add._t = setTimeout(async () => {
@@ -375,12 +425,23 @@ function renderRecipe() {
     rowsBox.replaceChildren(...draft.rows.map((r, i) => {
       const g = h("input", { type: "number", inputMode: "decimal", min: "0", step: "any", value: r.g, "aria-label": `Gram ${r.n}` });
       g.addEventListener("input", () => { r.g = num(g.value) || 0; saveDraft(); drawSum(); });
-      const k = r.own ? h("input", { type: "number", inputMode: "decimal", min: "0", step: "any", value: r.k ?? "", placeholder: "kcal/100", "aria-label": `kcal pr. 100 g ${r.n}` }) : null;
-      if (k) k.addEventListener("input", () => { r.k = num(k.value); saveDraft(); drawSum(); });
+      const k = r.own || r.est ? h("input", { type: "number", inputMode: "decimal", min: "0", step: "any", value: r.k ?? "", placeholder: "kcal/100", "aria-label": `kcal pr. 100 g ${r.n}` }) : null;
+      if (k) k.addEventListener("input", () => {
+        r.k = num(k.value);
+        if (r.cook && r.k != null) r.kdry = r.cook === "tør" ? r.k : Math.round(r.k * COOK_FACTOR * 10) / 10;
+        saveDraft(); drawSum();
+      });
+      const cook = r.cook ? h("select", { class: "rr-cook", "aria-label": `Tør eller kogt: ${r.n}` }, h("option", { value: "tør" }, "tør"), h("option", { value: "kogt" }, "kogt")) : null;
+      if (cook) {
+        cook.value = r.cook;
+        cook.addEventListener("change", () => { r.cook = cook.value; r.k = kcalForCook(r, r.cook); saveDraft(); drawRows(); });
+      }
       const del = h("button", { type: "button", class: "icon-btn", "aria-label": `Fjern ${r.n}`, onclick: () => { draft.rows.splice(i, 1); saveDraft(); drawRows(); } }, "✕");
+      const chk = r.chk ? h("button", { type: "button", class: "rr-chk", title: `Tjek: ${r.raw || r.n}. Tryk for at godkende.`, "aria-label": `Tjek ${r.n}`, onclick: () => { r.chk = false; saveDraft(); drawRows(); } }, "⚠") : null;
       return h("div", { class: "recipe-row" },
-        h("span", { class: "rr-name" }, h("span", { class: "rr-dot", id: `rr-dot-${i}` }), r.n),
-        k ? h("span", { class: "size-field rr-k" }, k, h("small", {}, "kcal/100")) : null,
+        h("span", { class: "rr-name" }, h("span", { class: "rr-dot", id: `rr-dot-${i}` }), chk, h("span", { class: "rr-text" }, r.n, r.raw ? h("small", {}, r.raw) : null)),
+        k ? h("span", { class: "size-field rr-k" }, k, h("small", {}, `kcal/100${r.cook ? "" : ""}`)) : null,
+        cook,
         h("span", { class: "size-field rr-g" }, g, h("small", {}, "g")),
         del);
     }));
@@ -395,7 +456,7 @@ function renderRecipe() {
     const order = ["ukendt", "lav", "middel", "høj"];
     draft.rows.forEach((r, i) => {
       if (r.k == null) missing.push(r.n); else kcal += (r.k * r.g) / 100;
-      const a = assessFood(r.n, api.own(), r.own ? null : r, r.g * share);
+      const a = assessFood(`${r.n} ${r.ing || ""}`, api.own(), r.own ? null : r, r.g * share);
       const d = document.getElementById(`rr-dot-${i}`);
       if (d) { d.replaceChildren(dot(a.level)); }
       if (a.level === "middel" || a.level === "høj") flagged.push({ r, a });
@@ -431,7 +492,7 @@ function renderRecipe() {
     const c = calc();
     if (!draft.rows.length) return api.toast("Tilføj mindst én ingrediens");
     const name = draft.name.trim() || "Hjemmelavet ret";
-    const ingr = draft.rows.map((r) => `${r.n.split(",")[0]} ${round(r.g)} g`).join(", ");
+    const ingr = draft.rows.map((r) => `${r.n.split(",")[0]} ${r.cook ? `(${r.cook}) ` : ""}${round(r.g)} g`).join(", ");
     const portionTxt = `${String(draft.eaten).replace(".", ",")} af ${String(draft.portions).replace(".", ",")} portioner`;
     closeTool();
     api.fill({ text: `${name} (${portionTxt})`, kcal: round(c.mine), note: `Hele retten ca. ${round(c.kcal)} kcal: ${ingr}` });
@@ -447,6 +508,7 @@ function renderRecipe() {
   show("Opskrift",
     saved,
     h("label", { class: "tool-label" }, "Ret", nameIn),
+    importRow,
     h("div", { class: "tool-add" }, add, sugg),
     rowsBox,
     h("div", { class: "tool-grid" },
