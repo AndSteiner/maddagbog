@@ -10,101 +10,145 @@
     "deleteRule": "user = @request.auth.id",
     "fields": [
       {
-        "id": "relation_entries_user",
-        "name": "user",
-        "type": "relation",
+        "autogeneratePattern": "[a-z0-9]{15}",
+        "hidden": false,
+        "id": "text3208210256",
+        "max": 15,
+        "min": 15,
+        "name": "id",
+        "pattern": "^[a-z0-9]+$",
+        "presentable": false,
+        "primaryKey": true,
         "required": true,
-        "collectionId": "_pb_users_auth_",
+        "system": true,
+        "type": "text"
+      },
+      {
         "cascadeDelete": true,
+        "collectionId": "_pb_users_auth_",
+        "hidden": false,
+        "id": "relation_entries_user",
         "maxSelect": 1,
-        "hidden": false,
+        "minSelect": 0,
+        "name": "user",
         "presentable": false,
-        "system": false
+        "required": true,
+        "system": false,
+        "type": "relation"
       },
       {
+        "autogeneratePattern": "",
+        "hidden": false,
         "id": "text_entries_date",
+        "max": 0,
+        "min": 0,
         "name": "date",
-        "type": "text",
-        "required": true,
         "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
-        "hidden": false,
         "presentable": false,
-        "system": false
+        "primaryKey": false,
+        "required": true,
+        "system": false,
+        "type": "text"
       },
       {
+        "autogeneratePattern": "",
+        "hidden": false,
         "id": "text_entries_time",
+        "max": 0,
+        "min": 0,
         "name": "time",
-        "type": "text",
         "pattern": "^(\\d{2}:\\d{2})?$",
-        "hidden": false,
         "presentable": false,
-        "system": false,
-        "required": false
-      },
-      {
-        "id": "text_entries_meal",
-        "name": "meal",
-        "type": "text",
-        "required": true,
-        "hidden": false,
-        "presentable": false,
-        "system": false
-      },
-      {
-        "id": "text_entries_text",
-        "name": "text",
-        "type": "text",
-        "required": true,
-        "max": 2000,
-        "hidden": false,
-        "presentable": false,
-        "system": false
-      },
-      {
-        "id": "text_entries_note",
-        "name": "note",
-        "type": "text",
-        "max": 5000,
-        "hidden": false,
-        "presentable": false,
-        "system": false,
-        "required": false
-      },
-      {
-        "id": "number_entries_kcal",
-        "name": "kcal",
-        "type": "number",
-        "hidden": false,
-        "presentable": false,
-        "system": false,
-        "required": false
-      },
-      {
-        "id": "text_entries_sev",
-        "name": "sev",
-        "type": "text",
-        "hidden": false,
-        "presentable": false,
-        "system": false,
-        "required": false
-      },
-      {
-        "id": "text_entries_legacy_uid",
-        "name": "legacy_uid",
-        "type": "text",
-        "hidden": false,
-        "presentable": false,
-        "system": false,
-        "required": false
-      },
-      {
-        "id": "file_entries_photo",
-        "name": "photo",
-        "type": "file",
-        "hidden": false,
-        "presentable": false,
-        "system": false,
+        "primaryKey": false,
         "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "hidden": false,
+        "id": "text_entries_meal",
+        "max": 0,
+        "min": 0,
+        "name": "meal",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": true,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "hidden": false,
+        "id": "text_entries_text",
+        "max": 2000,
+        "min": 0,
+        "name": "text",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": true,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "hidden": false,
+        "id": "text_entries_note",
+        "max": 5000,
+        "min": 0,
+        "name": "note",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "hidden": false,
+        "id": "number_entries_kcal",
+        "max": null,
+        "min": null,
+        "name": "kcal",
+        "onlyInt": false,
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "number"
+      },
+      {
+        "autogeneratePattern": "",
+        "hidden": false,
+        "id": "text_entries_sev",
+        "max": 0,
+        "min": 0,
+        "name": "sev",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "autogeneratePattern": "",
+        "hidden": false,
+        "id": "text_entries_legacy_uid",
+        "max": 0,
+        "min": 0,
+        "name": "legacy_uid",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
+      },
+      {
+        "hidden": false,
+        "id": "file_entries_photo",
         "maxSelect": 1,
         "maxSize": 8388608,
         "mimeTypes": [
@@ -112,32 +156,37 @@
           "image/png",
           "image/webp"
         ],
+        "name": "photo",
+        "presentable": false,
+        "protected": false,
+        "required": false,
+        "system": false,
         "thumbs": [
           "200x200"
         ],
-        "protected": false
+        "type": "file"
       },
       {
+        "hidden": false,
         "id": "autodate_entries_created",
         "name": "created",
-        "type": "autodate",
         "onCreate": true,
         "onUpdate": false,
-        "hidden": false,
         "presentable": false,
+        "required": false,
         "system": false,
-        "required": false
+        "type": "autodate"
       },
       {
+        "hidden": false,
         "id": "autodate_entries_updated",
         "name": "updated",
-        "type": "autodate",
         "onCreate": true,
         "onUpdate": true,
-        "hidden": false,
         "presentable": false,
+        "required": false,
         "system": false,
-        "required": false
+        "type": "autodate"
       }
     ],
     "indexes": [
@@ -155,48 +204,63 @@
     "deleteRule": "user = @request.auth.id",
     "fields": [
       {
-        "id": "relation_settings_user",
-        "name": "user",
-        "type": "relation",
+        "autogeneratePattern": "[a-z0-9]{15}",
+        "hidden": false,
+        "id": "text3208210256",
+        "max": 15,
+        "min": 15,
+        "name": "id",
+        "pattern": "^[a-z0-9]+$",
+        "presentable": false,
+        "primaryKey": true,
         "required": true,
-        "collectionId": "_pb_users_auth_",
+        "system": true,
+        "type": "text"
+      },
+      {
         "cascadeDelete": true,
+        "collectionId": "_pb_users_auth_",
+        "hidden": false,
+        "id": "relation_settings_user",
         "maxSelect": 1,
-        "hidden": false,
+        "minSelect": 0,
+        "name": "user",
         "presentable": false,
-        "system": false
-      },
-      {
-        "id": "json_settings_data",
-        "name": "data",
-        "type": "json",
-        "maxSize": 2000000,
-        "hidden": false,
-        "presentable": false,
+        "required": true,
         "system": false,
-        "required": false
+        "type": "relation"
       },
       {
+        "hidden": false,
+        "id": "json_settings_data",
+        "maxSize": 2000000,
+        "name": "data",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "json"
+      },
+      {
+        "hidden": false,
         "id": "autodate_settings_created",
         "name": "created",
-        "type": "autodate",
         "onCreate": true,
         "onUpdate": false,
-        "hidden": false,
         "presentable": false,
+        "required": false,
         "system": false,
-        "required": false
+        "type": "autodate"
       },
       {
+        "hidden": false,
         "id": "autodate_settings_updated",
         "name": "updated",
-        "type": "autodate",
         "onCreate": true,
         "onUpdate": true,
-        "hidden": false,
         "presentable": false,
+        "required": false,
         "system": false,
-        "required": false
+        "type": "autodate"
       }
     ],
     "indexes": [
