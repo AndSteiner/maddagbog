@@ -1,7 +1,7 @@
 // Makes Tjek work without net: the page and the food data are cached on first visit.
-const CACHE = "tjek-v1";
+const CACHE = "tjek-v2";
 const SHELL = ["./", "index.html", "app.js", "tjek.css", "manifest.webmanifest", "icon.svg", "icon-192.png",
-  "../style.css", "../foods.js", "../fructose.js", "../extrafoods.js", "../foods.json"];
+  "../style.css", "../install.js", "../foods.js", "../fructose.js", "../extrafoods.js", "../foods.json"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));

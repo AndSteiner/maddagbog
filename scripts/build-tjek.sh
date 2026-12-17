@@ -8,5 +8,5 @@ cd "$(dirname "$0")/.."
 rm -rf dist-tjek
 mkdir dist-tjek
 cp tjek/* dist-tjek/
-cp style.css foods.js fructose.js extrafoods.js foods.json dist-tjek/
+cp style.css install.js foods.js fructose.js extrafoods.js foods.json dist-tjek/
 echo "dist-tjek: $(ls dist-tjek | wc -l) files, $(du -sk dist-tjek | cut -f1) kB"

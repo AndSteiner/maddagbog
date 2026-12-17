@@ -10,3 +10,8 @@
 .tjek .detail h2 { font-size: 1.2rem; }
 .tjek .back { justify-self: start; }
 .tjek .foot { margin-top: 18px; }
+
+/* install banner (shared by install.js) */
+.install-banner { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 30; max-width: 616px; margin: 0 auto; display: grid; gap: 10px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.install-banner p { margin-top: 2px; font-size: .88rem; color: var(--muted); }
+.install-actions { display: flex; gap: 8px; justify-content: flex-end; }
