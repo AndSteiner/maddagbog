@@ -1,0 +1,16 @@
+{
+  "name": "Tjek – fruktose",
+  "short_name": "Tjek",
+  "description": "Slå en fødevare op og se, om den er til at have med at gøre med fruktosemalabsorption. Virker uden login og uden net.",
+  "lang": "da",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#faf8f6",
+  "theme_color": "#d9402a",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
