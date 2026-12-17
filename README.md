@@ -33,6 +33,13 @@ diary lives in **Home Assistant** as a to-do list (`todo.maddagbog`, from the
 
 Food data: Frida 5.5, DTU Fødevareinstituttet (frida.fooddata.dk), converted to `foods.json` with `scripts/frida2json.py`.
 
+## Database
+
+The diary can live in two places:
+
+- **Home Assistant to-do list** (the original): one item per entry, settings as JSON in one item.
+- **PocketBase** on the home server (recommended): real tables (`entries`, `settings`), live updates, one user per login. Import `pocketbase/collections.json` under *Settings → Import collections*, create a user in the `users` collection, then log in under ⋯ → Database in the app. The app copies everything from Home Assistant (safe to run again; copied entries are skipped) and leaves the list in Home Assistant as a backup. Home Assistant is still used for Garmin data.
+
 ## Setup
 
 1. **Create the list in Home Assistant** (already done): Settings → Devices & services →

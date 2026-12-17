@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=55">
+  <link rel="stylesheet" href="style.css?v=56">
 </head>
 <body>
   <!-- Setup screen: shown until we have a working connection -->
@@ -263,9 +263,26 @@
   <!-- Menu -->
   <dialog id="menu">
     <h2>Indstillinger</h2>
-    <label for="list-select">Liste i Home Assistant</label>
-    <select id="list-select"></select>
+    <div id="list-row">
+      <label for="list-select">Liste i Home Assistant</label>
+      <select id="list-select"></select>
+    </div>
     <p class="muted small" id="connected-to"></p>
+
+    <h3 class="sub-head">Database</h3>
+    <p class="muted small" id="db-status"></p>
+    <form id="pb-form" class="pb-form" autocomplete="on">
+      <label for="pb-url">PocketBase-adresse</label>
+      <input id="pb-url" type="url" inputmode="url" placeholder="https://db.ditdomæne.dk" required>
+      <label for="pb-email">E-mail</label>
+      <input id="pb-email" type="email" autocomplete="username" required>
+      <label for="pb-password">Adgangskode</label>
+      <input id="pb-password" type="password" autocomplete="current-password" required>
+      <button type="submit" class="primary">Log ind og flyt dagbogen</button>
+      <p class="muted small">Alle registreringer, drikkeknapper, varer og opskrifter kopieres. Listen i Home Assistant bliver stående som backup.</p>
+    </form>
+    <div id="pb-on" hidden><button type="button" id="pb-off" class="link-btn">Gå tilbage til Home Assistant-listen</button></div>
+    <p class="muted small" id="pb-msg" aria-live="polite"></p>
 
     <div id="garmin-settings" hidden>
       <h3 class="sub-head">Garmin</h3>
@@ -294,6 +311,6 @@
 
   <div id="toast" class="toast" hidden><span id="toast-msg"></span><button id="toast-undo" class="link-btn" hidden>Fortryd</button></div>
 
-  <script type="module" src="app.js?v=55"></script>
+  <script type="module" src="app.js?v=56"></script>
 </body>
 </html>

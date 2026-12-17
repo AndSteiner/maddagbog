@@ -1,0 +1,41 @@
+[
+  {
+    "name": "entries",
+    "type": "base",
+    "listRule": "user = @request.auth.id",
+    "viewRule": "user = @request.auth.id",
+    "createRule": "@request.auth.id != \"\" && @request.body.user = @request.auth.id",
+    "updateRule": "user = @request.auth.id && (@request.body.user:isset = false || @request.body.user = @request.auth.id)",
+    "deleteRule": "user = @request.auth.id",
+    "fields": [
+      { "name": "user", "type": "relation", "required": true, "collectionId": "_pb_users_auth_", "cascadeDelete": true, "maxSelect": 1 },
+      { "name": "date", "type": "text", "required": true, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+      { "name": "time", "type": "text", "pattern": "^(\\d{2}:\\d{2})?$" },
+      { "name": "meal", "type": "text", "required": true },
+      { "name": "text", "type": "text", "required": true, "max": 2000 },
+      { "name": "note", "type": "text", "max": 5000 },
+      { "name": "kcal", "type": "number" },
+      { "name": "sev", "type": "text" },
+      { "name": "legacy_uid", "type": "text" },
+      { "name": "created", "type": "autodate", "onCreate": true, "onUpdate": false },
+      { "name": "updated", "type": "autodate", "onCreate": true, "onUpdate": true }
+    ],
+    "indexes": ["CREATE INDEX `idx_entries_user_date` ON `entries` (`user`, `date`)"]
+  },
+  {
+    "name": "settings",
+    "type": "base",
+    "listRule": "user = @request.auth.id",
+    "viewRule": "user = @request.auth.id",
+    "createRule": "@request.auth.id != \"\" && @request.body.user = @request.auth.id",
+    "updateRule": "user = @request.auth.id && (@request.body.user:isset = false || @request.body.user = @request.auth.id)",
+    "deleteRule": "user = @request.auth.id",
+    "fields": [
+      { "name": "user", "type": "relation", "required": true, "collectionId": "_pb_users_auth_", "cascadeDelete": true, "maxSelect": 1 },
+      { "name": "data", "type": "json", "maxSize": 2000000 },
+      { "name": "created", "type": "autodate", "onCreate": true, "onUpdate": false },
+      { "name": "updated", "type": "autodate", "onCreate": true, "onUpdate": true }
+    ],
+    "indexes": ["CREATE UNIQUE INDEX `idx_settings_user` ON `settings` (`user`)"]
+  }
+]
