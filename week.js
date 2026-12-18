@@ -1,8 +1,8 @@
-// Week report: one finished week (Monday–Sunday) at a time. Energy in and out,
+// Week report: one week (Monday–Sunday) at a time, opens on the current week. Energy in and out,
 // fluid, activity, fructose level per day and stomach entries.
-import { assessDay } from "./fructose.js?v=63";
-import { ymd, shiftDay, sevName, isSymptom } from "./diary.js?v=63";
-import { daySummary, activitiesFor, runOf, walkOf, fmtSleep } from "./garmin.js?v=63";
+import { assessDay } from "./fructose.js?v=64";
+import { ymd, shiftDay, sevName, isSymptom } from "./diary.js?v=64";
+import { daySummary, activitiesFor, runOf, walkOf, fmtSleep } from "./garmin.js?v=64";
 
 let ctx = null;   // hooks from app.js
 let weekStart = null;
@@ -38,11 +38,10 @@ function isoWeek(s) {
   const jan4 = new Date(d.getFullYear(), 0, 4, 12);
   return 1 + Math.round(((d - jan4) / 86400000 - 3 + ((jan4.getDay() + 6) % 7)) / 7);
 }
-const lastFinished = () => shiftDay(monday(ymd(new Date())), -7);
 
 export function initWeek(hooks) {
   ctx = hooks;
-  $("week-btn").addEventListener("click", () => { weekStart = lastFinished(); open(); });
+  $("week-btn").addEventListener("click", () => { weekStart = monday(ymd(new Date())); open(); });
   $("week-close").addEventListener("click", () => dlg().close());
   $("week-prev").addEventListener("click", () => { weekStart = shiftDay(weekStart, -7); open(); });
   $("week-next").addEventListener("click", () => { weekStart = shiftDay(weekStart, 7); open(); });
