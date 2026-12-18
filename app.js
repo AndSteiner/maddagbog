@@ -6,7 +6,8 @@
 // One extra item without a date holds the settings (own foods, quick drinks) as JSON.
 // Storage and sync are handled entirely by Home Assistant over its WebSocket API.
 
-import { PRESET_DRINKS } from "./presets.js?v=73";
+import { PRESET_DRINKS } from "./presets.js?v=74";
+import { savedFoods } from "./online.js?v=74";
 import {
   getAuth,
   createConnection,
@@ -15,17 +16,17 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=73";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=73";
-import * as PB from "./pb.js?v=73";
-import { initTools } from "./tools.js?v=73";
-import { loadFoods } from "./foods.js?v=73";
-import { initWeek } from "./week.js?v=73";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=73";
+import { assessDay, patterns } from "./fructose.js?v=74";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=74";
+import * as PB from "./pb.js?v=74";
+import { initTools } from "./tools.js?v=74";
+import { loadFoods } from "./foods.js?v=74";
+import { initWeek } from "./week.js?v=74";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=74";
 import {
   MEALS, SEVERITIES, mealOf, sevName, isSymptom, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=73";
+} from "./diary.js?v=74";
 
 // ---------- local settings (per device) ----------
 const LS = {
@@ -397,6 +398,12 @@ function sugIndex() {
     const cur = map.get(k);
     if (!cur) map.set(k, { e, n: 1, at });
     else { cur.n++; if (at > cur.at) { cur.e = e; cur.at = at; } }
+  }
+  if (meal !== "mave") for (const f of savedFoods()) {
+    const k = sugKey(f.n);
+    if (map.has(k)) continue;
+    const nums = f.fru != null ? `Fruktose ${String(f.fru).replace(".", ",")} g og glukose ${String(f.glu ?? 0).replace(".", ",")} g pr. 100 g (${(f.src || "").replace(" (gemt)", "")}).` : `Fra ${(f.src || "mine fund").replace(" (gemt)", "")}${f.ing ? `: ${f.ing.slice(0, 200)}` : ""}`;
+    map.set(k, { e: { text: f.n, meal, note: nums, kcal: null, date: "", time: "" }, n: 0, at: "" });
   }
   if (meal !== "mave") for (const e of PRESET_DRINKS) { const k = sugKey(e.text); if (!map.has(k)) map.set(k, { e, n: 0, at: "" }); }
   return [...map.values()];

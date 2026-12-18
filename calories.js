@@ -7,8 +7,8 @@
 //   it, or ends with it (Danish compounds: "grydebrød" → brød, "peberspegepølse" → spegepølse).
 // count: pieces in the portion (so "12 stk sushi" = 1.5 portions).
 // per100: kcal per 100 ml for drinks; bottle: ml in a bottle.
-import { foodsSync, searchList } from "./foods.js?v=73";
-import { density, toGrams, parseQty } from "./units.js?v=73";
+import { foodsSync, searchList } from "./foods.js?v=74";
+import { density, toGrams, parseQty } from "./units.js?v=74";
 
 const P = (name, portion, kcal, type, keys, extra = {}) => ({ name, portion, kcal, type, keys: keys.split(" "), ...extra });
 const PORTIONS = [
