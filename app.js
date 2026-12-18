@@ -6,8 +6,8 @@
 // One extra item without a date holds the settings (own foods, quick drinks) as JSON.
 // Storage and sync are handled entirely by Home Assistant over its WebSocket API.
 
-import { PRESET_DRINKS } from "./presets.js?v=81";
-import { savedFoods, getUsdaKey, setUsdaKey } from "./online.js?v=81";
+import { PRESET_DRINKS } from "./presets.js?v=82";
+import { savedFoods, getUsdaKey, setUsdaKey } from "./online.js?v=82";
 import {
   getAuth,
   createConnection,
@@ -16,17 +16,17 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=81";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=81";
-import * as PB from "./pb.js?v=81";
-import { initTools } from "./tools.js?v=81";
-import { loadFoods, searchFoods } from "./foods.js?v=81";
-import { initWeek } from "./week.js?v=81";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, sweatOverride, setSweatOverride, tempOf, fetchTemps, learnedCount, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=81";
+import { assessDay, patterns } from "./fructose.js?v=82";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=82";
+import * as PB from "./pb.js?v=82";
+import { initTools } from "./tools.js?v=82";
+import { loadFoods, searchFoods } from "./foods.js?v=82";
+import { initWeek } from "./week.js?v=82";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, sweatOverride, setSweatOverride, tempOf, fetchTemps, learnedCount, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=82";
 import {
   MEALS, SEVERITIES, mealOf, sevName, isSymptom, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=81";
+} from "./diary.js?v=82";
 
 // ---------- local settings (per device) ----------
 const LS = {
@@ -1071,8 +1071,9 @@ function entryRow(e) {
 }
 
 // ---------- UI wiring ----------
-el.prev.addEventListener("click", () => goDay(shiftDay(day, -1)));
-el.next.addEventListener("click", () => goDay(shiftDay(day, 1)));
+// The arrows in the header move a whole week (same weekday); swiping and the weekday strip move by day.
+el.prev.addEventListener("click", () => goDay(shiftDay(day, -7)));
+el.next.addEventListener("click", () => { const t = shiftDay(day, 7), today = ymd(new Date()); goDay(t > today ? (day < today ? today : t) : t); });
 el.today.addEventListener("click", () => goDay(ymd(new Date())));
 
 el.copyDay.addEventListener("click", async () => {

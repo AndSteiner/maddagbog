@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=81">
+  <link rel="stylesheet" href="style.css?v=82">
 </head>
 <body>
   <!-- Setup screen: shown until we have a working connection -->
@@ -37,12 +37,12 @@
   <!-- Main screen -->
   <section id="main" class="screen" hidden>
     <header class="appbar">
-      <button id="prev" class="icon-btn" aria-label="Forrige dag">‹</button>
+      <button id="prev" class="icon-btn" aria-label="Forrige uge">‹</button>
       <button id="today" class="day-title" aria-label="Gå til i dag">
         <span id="dayname">I dag</span>
         <small id="daydate"></small>
       </button>
-      <button id="next" class="icon-btn" aria-label="Næste dag">›</button>
+      <button id="next" class="icon-btn" aria-label="Næste uge">›</button>
       <span class="spacer"></span>
       <span id="status" class="status" title="Forbindelse"></span>
       <button id="week-btn" class="icon-btn" aria-label="Ugerapport" title="Ugerapport"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M5 20V11h3v9H5Zm5.5 0V4h3v16h-3Zm5.5 0v-6h3v6h-3Z"/></svg></button>
@@ -308,7 +308,7 @@
 
   <div id="toast" class="toast" hidden><span id="toast-msg"></span><button id="toast-undo" class="link-btn" hidden>Fortryd</button></div>
 
-  <p class="app-version" id="app-version">Version 2.7.0</p>
-  <script type="module" src="app.js?v=81"></script>
+  <p class="app-version" id="app-version">Version 2.7.1</p>
+  <script type="module" src="app.js?v=82"></script>
 </body>
 </html>
