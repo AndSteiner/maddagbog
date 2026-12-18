@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=78">
+  <link rel="stylesheet" href="style.css?v=79">
 </head>
 <body>
   <!-- Setup screen: shown until we have a working connection -->
@@ -53,7 +53,7 @@
     <!-- Day overview: four tiles; tapping one opens its details below -->
     <section class="overview" aria-label="Dagens overblik">
       <div class="tiles">
-        <button type="button" class="tile tile-wide" data-panel="fructose" id="tile-fx">
+        <button type="button" class="tile" data-panel="fructose" id="tile-fx">
           <small>Fruktose</small><b id="t-fx"><span class="fx-dot"></span><span id="t-fx-text">–</span></b><span id="t-fx-sub"></span>
         </button>
         <button type="button" class="tile" data-panel="energy" id="tile-burned">
@@ -63,11 +63,8 @@
           <small>Væske</small><b id="t-fluid">–</b><span id="t-fluid-sub"></span>
           <i class="tile-bar"><i id="t-fluid-bar"></i></i>
         </button>
-        <button type="button" class="tile" data-panel="stomach" id="tile-stomach">
-          <small>Mave</small><b id="t-stomach">–</b><span id="t-stomach-sub"></span>
-        </button>
         <button type="button" class="tile" data-panel="energy" id="tile-pulse">
-          <small>Puls</small><b id="t-pulse">–</b><span id="t-pulse-sub"></span>
+          <small>Hvilepuls</small><b id="t-pulse">–</b><span id="t-pulse-sub"></span>
         </button>
       </div>
 
@@ -100,14 +97,6 @@
           <p id="g-note" class="muted-line"></p>
         </section>
         <p class="panel-empty">Forbind Garmin Connect i Home Assistant for at se aktivitet, søvn og stress.</p>
-      </div>
-
-      <div class="panel" data-panel="stomach" hidden>
-        <section class="card" aria-label="Mave">
-          <div class="fl-head"><h3>Mave</h3></div>
-          <ul id="stomach-list" class="plain-list"></ul>
-          <p id="stomach-empty" class="muted-line">Ingen noteringer i dag. Vælg “Mave” under Tilføj, når maven siger noget.</p>
-        </section>
       </div>
 
       <div class="panel" data-panel="fructose" hidden>
@@ -319,7 +308,7 @@
 
   <div id="toast" class="toast" hidden><span id="toast-msg"></span><button id="toast-undo" class="link-btn" hidden>Fortryd</button></div>
 
-  <p class="app-version" id="app-version">Version 2.5.0</p>
-  <script type="module" src="app.js?v=78"></script>
+  <p class="app-version" id="app-version">Version 2.5.1</p>
+  <script type="module" src="app.js?v=79"></script>
 </body>
 </html>
