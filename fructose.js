@@ -49,6 +49,7 @@ const RULES = [
   { w: ["rom"], exact: true, level: "høj", f: "Fri fruktose", why: "Rom har overskud af fruktose." },
   { w: ["cider"], not: ["cidereddike", "cider eddike"], level: "middel", f: "Fruktose + sorbitol", why: "Cider laves af æbler eller pærer." },
   { w: ["gran barón", "gran baron"], level: "lav", big: "middel", f: "Fruktose (i balance)", why: "Alkoholfri mousserende vin med ca. 5 g sukker pr. 100 ml fra druemost – fruktose og glukose nogenlunde i balance, ingen sorbitol. Et lille glas går ofte fint." },
+  { w: ["vitamin well electrolyte", "vitamin well electrolytes"], level: "lav", f: "Fruktose (i balance)", why: "Vitamin Well Electrolytes: mere glukose end fruktose, ca. 2,8 g sukker pr. 100 ml, ingen sorbitol (sødet med sucralose)." },
   { w: ["sour cherry"], level: "lav", f: "Lidt sorbitol", why: "Folk Kombucha Sour Cherry: kun lidt surkirsebær sidst på listen, ca. 3,3 g sukker pr. 100 ml. Meget lidt sorbitol og fruktose pr. flaske." },
   { w: ["sea buckthorn", "havtorn"], level: "lav", f: "Fruktose (lidt)", why: "Folk Kombucha Sea Buckthorn: lidt havtorn, ca. 3,1 g sukker pr. 100 ml, ingen sorbitol." },
   { w: ["lion's mane", "lions mane", "lion’s mane"], level: "lav", f: "Fruktose (lidt)", why: "Folk Kombucha Lion's Mane: ingen frugt, ca. 3,0 g sukker pr. 100 ml – mest rest af rørsukker." },
