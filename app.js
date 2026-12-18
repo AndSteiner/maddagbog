@@ -6,8 +6,8 @@
 // One extra item without a date holds the settings (own foods, quick drinks) as JSON.
 // Storage and sync are handled entirely by Home Assistant over its WebSocket API.
 
-import { PRESET_DRINKS } from "./presets.js?v=82";
-import { savedFoods, getUsdaKey, setUsdaKey } from "./online.js?v=82";
+import { PRESET_DRINKS } from "./presets.js?v=83";
+import { savedFoods, getUsdaKey, setUsdaKey } from "./online.js?v=83";
 import {
   getAuth,
   createConnection,
@@ -16,17 +16,17 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=82";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=82";
-import * as PB from "./pb.js?v=82";
-import { initTools } from "./tools.js?v=82";
-import { loadFoods, searchFoods } from "./foods.js?v=82";
-import { initWeek } from "./week.js?v=82";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, sweatOverride, setSweatOverride, tempOf, fetchTemps, learnedCount, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=82";
+import { assessDay, patterns } from "./fructose.js?v=83";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=83";
+import * as PB from "./pb.js?v=83";
+import { initTools } from "./tools.js?v=83";
+import { loadFoods, searchFoods } from "./foods.js?v=83";
+import { initWeek } from "./week.js?v=83";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, sweatOverride, setSweatOverride, tempOf, fetchTemps, learnedCount, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=83";
 import {
   MEALS, SEVERITIES, mealOf, sevName, isSymptom, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=82";
+} from "./diary.js?v=83";
 
 // ---------- local settings (per device) ----------
 const LS = {
@@ -411,6 +411,7 @@ function sugIndex() {
 function updateSuggest() {
   const q = sugKey(el.what.value);
   sugActive = -1;
+  setTyping(q.length > 0);
   if (q.length < 2 || editing) return hideSuggest();
   const words = q.split(" ");
   const scored = [];
@@ -447,8 +448,12 @@ async function addFoodSuggest(q) {
   const { rows } = await fetchOnline(q);
   add(rows.map((f) => ({ ...f, n: f.n })), "online");
 }
+// A tap within a moment of the list changing was aimed at the old list (the list reorders while typing), so it is ignored.
+var sugSig = "", sugChangedAt = 0;
 function drawSuggest() {
   if (!sugList.length) return hideSuggest();
+  const sig = sugList.map((s) => s.e.text).join("|");
+  if (sig !== sugSig) { sugSig = sig; sugChangedAt = Date.now(); }
   sugBox.replaceChildren(...sugList.map((s, i) => {
     const li = document.createElement("li");
     li.role = "option";
@@ -460,10 +465,16 @@ function drawSuggest() {
     if (s.n > 1) bits.push(`${s.n}×`);
     m.textContent = bits.join(" · ");
     li.append(t, m);
-    li.addEventListener("pointerdown", (ev) => { ev.preventDefault(); pickSuggest(i); });
+    li.addEventListener("pointerdown", (ev) => { ev.preventDefault(); if (Date.now() - sugChangedAt < 400) return; pickSuggest(i); });
     return li;
   }));
   sugBox.hidden = false;
+}
+// While typing a new entry the quick buttons are hidden, so a mistimed tap cannot hit them and the list gets the room.
+function setTyping(on) {
+  if (editing) return;
+  $("quick").hidden = on;
+  $("tool-row").hidden = on;
 }
 function hideSuggest() { sugSeq++; if (!sugBox) return; sugBox.hidden = true; sugList = []; sugActive = -1; }
 function pickSuggest(i) {
