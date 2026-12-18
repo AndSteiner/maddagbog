@@ -1,8 +1,8 @@
-// Week report: one week (Monday–Sunday) at a time, opens on the current week. Energy in and out,
+// Week report: one week (Monday–Sunday) at a time, opens on the current week. Fructose first,
 // fluid, activity, fructose level per day and stomach entries.
-import { assessDay } from "./fructose.js?v=67";
-import { ymd, shiftDay, sevName, isSymptom } from "./diary.js?v=67";
-import { daySummary, activitiesFor, runOf, walkOf, fmtSleep } from "./garmin.js?v=67";
+import { assessDay } from "./fructose.js?v=68";
+import { ymd, shiftDay, sevName, isSymptom } from "./diary.js?v=68";
+import { daySummary, activitiesFor, runOf, walkOf, fmtSleep, fluidOf } from "./garmin.js?v=68";
 
 let ctx = null;   // hooks from app.js
 let weekStart = null;
@@ -69,7 +69,7 @@ async function open() {
       daySummary(ctx.conn(), d, today).catch(() => null),
       activitiesFor(ctx.conn(), d).catch(() => []),
     ]);
-    return { s, run: runOf(acts), walk: walkOf(acts) };
+    return { s, run: runOf(acts), walk: walkOf(acts), min: acts.reduce((t, a) => t + (a.min || 0), 0), need: fluidOf(acts) };
   }));
   if (my !== token) return;
   draw(perDay, g);
@@ -100,26 +100,8 @@ const avg = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : nul
 
 function draw(perDay, g) {
   const logged = perDay.filter((d) => d.n);
-  const eatenDays = perDay.filter((d) => d.kcal != null);
-  const burned = g ? g.map((x) => x.s?.total).filter((x) => x != null) : [];
-  const both = g ? perDay.map((d, i) => (d.kcal != null && g[i].s?.total != null ? d.kcal - g[i].s.total : null)).filter((x) => x != null) : [];
-  const avgIn = avg(eatenDays.map((d) => d.kcal));
-  const avgOut = avg(burned);
-  const balSum = both.reduce((a, b) => a + b, 0);
 
   const stat = (label, value, sub) => h("div", { class: "wk-stat" }, h("small", {}, label), h("b", {}, value), sub ? h("span", {}, sub) : null);
-
-  // Energy
-  const energy = h("section", { class: "wk-card" },
-    h("h3", {}, "Energi"),
-    h("div", { class: "wk-stats" },
-      stat("Indtaget pr. dag", avgIn != null ? `${nf(avgIn)} kcal` : "–", `${eatenDays.length} af 7 dage med kcal`),
-      stat("Forbrændt pr. dag", avgOut != null ? `${nf(avgOut)} kcal` : g ? "–" : "…", g ? "Garmin" : "henter Garmin…"),
-      stat("Balance for ugen", both.length ? `${balSum > 0 ? "+" : balSum < 0 ? "−" : ""}${nf(Math.abs(balSum))} kcal` : "–",
-        both.length ? `${balSum > 0 ? "overskud" : "underskud"} over ${both.length} dage` : ""),
-      stat("Snit pr. dag", both.length ? `${avg(both) > 0 ? "+" : avg(both) < 0 ? "−" : ""}${nf(Math.abs(avg(both)))} kcal` : "–", both.length ? (avg(both) > 0 ? "overskud" : "underskud") : ""),
-    ),
-  );
 
   // Fluid
   const fluidDays = perDay.filter((d) => d.ml > 0);
@@ -127,7 +109,7 @@ function draw(perDay, g) {
     h("h3", {}, "Væske"),
     h("div", { class: "wk-stats" },
       stat("Pr. dag", fluidDays.length ? `${(avg(fluidDays.map((d) => d.ml)) / 1000).toFixed(1).replace(".", ",")} l` : "–", `${fluidDays.length} ${fluidDays.length === 1 ? "dag" : "dage"} med drikke`),
-      stat("kcal fra drikke", fluidDays.length ? `${nf(avg(perDay.filter((d) => d.drinkKcal).map((d) => d.drinkKcal)) || 0)} kcal` : "–", "pr. dag"),
+      stat("Ekstra behov ved aktivitet", g ? (g.some((x) => x.need) ? `+${(avg(g.filter((x) => x.need).map((x) => x.need)) / 1000).toFixed(1).replace(".", ",")} l` : "–") : "…", g ? "pr. aktiv dag, skøn" : "henter Garmin…"),
     ),
   );
 
@@ -144,6 +126,7 @@ function draw(perDay, g) {
       h("div", { class: "wk-stats" },
         stat("Løb", runs.length ? `${runs.length} ${runs.length === 1 ? "tur" : "ture"}` : "Ingen", runs.length ? `${runKm.toLocaleString("da-DK", { maximumFractionDigits: 1 })} km` : ""),
         stat("Gåture", walks.length ? `${walks.length} ${walks.length === 1 ? "tur" : "ture"}` : "Ingen", walks.length ? `${walkKm.toLocaleString("da-DK", { maximumFractionDigits: 1 })} km` : ""),
+        stat("Aktiv tid pr. dag", g.some((x) => x.min) ? `${nf(avg(g.map((x) => x.min)))} min` : "–"),
         stat("Skridt pr. dag", steps != null ? nf(steps) : "–"),
         stat("Søvn pr. nat", sleep != null ? fmtSleep(Math.round(sleep)) : "–"),
       ),
@@ -194,16 +177,12 @@ function draw(perDay, g) {
 
   // Day by day
   const rows = perDay.map((d, i) => {
-    const out = g?.[i]?.s?.total;
-    const bal = d.kcal != null && out != null ? d.kcal - out : null;
     const worst = d.symptoms.reduce((m, e) => Math.max(m, SEV_RANK[e.sev] || 1), 0);
     const tr = h("tr", { class: "wk-row", onclick: () => { dlg().close(); ctx.goDay(d.date); } },
       h("th", {}, DAYS[i], h("small", {}, ` ${new Date(`${d.date}T12:00:00`).getDate()}.`)),
-      h("td", {}, d.kcal != null ? nf(d.kcal) : "–"),
-      h("td", {}, out != null ? nf(out) : g ? "–" : "…"),
-      h("td", { "data-sign": bal == null ? null : bal > 0 ? "plus" : "minus" }, bal != null ? `${bal > 0 ? "+" : "−"}${nf(Math.abs(bal))}` : ""),
       h("td", {}, d.fx ? h("i", { class: "fx-dot", "data-level": d.fx.level, title: FX_NAME[d.fx.level] }) : ""),
       h("td", { class: d.good ? "wk-good" : null }, worst ? "●".repeat(worst) : d.good ? "✓" : ""),
+      h("td", {}, d.ml ? `${(d.ml / 1000).toFixed(1).replace(".", ",")} l` : ""),
       h("td", {}, g?.[i]?.run ? "løb" : g?.[i]?.walk ? "gå" : ""),
     );
     return tr;
@@ -211,7 +190,7 @@ function draw(perDay, g) {
   const table = h("section", { class: "wk-card" },
     h("h3", {}, "Dag for dag"),
     h("table", { class: "wk-table" },
-      h("thead", {}, h("tr", {}, h("th", {}, ""), h("th", {}, "Ind"), h("th", {}, "Ud"), h("th", {}, "±"), h("th", {}, "Fx"), h("th", {}, "Mave"), h("th", {}, ""))),
+      h("thead", {}, h("tr", {}, h("th", {}, ""), h("th", {}, "Fx"), h("th", {}, "Mave"), h("th", {}, "Væske"), h("th", {}, ""))),
       h("tbody", {}, rows),
     ),
     h("p", { class: "muted-line small" }, "Tryk på en dag for at åbne den."),
@@ -220,5 +199,5 @@ function draw(perDay, g) {
   const empty = !logged.length && !all.length
     ? h("p", { class: "muted-line" }, "Ingen registreringer i denne uge.")
     : null;
-  $("week-body").replaceChildren(...[empty, energy, table, fructose, stomach, fluid, activity].filter(Boolean));
+  $("week-body").replaceChildren(...[empty, fructose, table, stomach, fluid, activity].filter(Boolean));
 }

@@ -130,6 +130,17 @@ export const walkOf = (acts) => sumOf(acts.filter((a) => isWalk(a.type)));
 const TYPE_DA = { running: "Løb", walking: "Gang", cycling: "Cykling", swimming: "Svømning", hiking: "Vandretur", strength_training: "Styrketræning", indoor_cycling: "Indendørs cykling", treadmill_running: "Løbebånd", yoga: "Yoga" };
 export const activityType = (t) => TYPE_DA[t] || "";
 
+// Rough extra fluid need of an activity, in ml (rounded to 50). Garmin's data in Home Assistant has
+// no sweat estimate, so this is a guess from type and duration: about 0.7 l/h running, 0.25 l/h
+// walking, 0.5 l/h cycling, 0.35 l/h anything else. Heat and pace are not known.
+export function fluidNeedMl(a) {
+  if (!a || !a.min) return 0;
+  const t = a.type || "";
+  const perMin = isRun(t) ? 12 : isWalk(t) ? 4 : /cycling|biking/.test(t) ? 8 : 6;
+  return Math.round((a.min * perMin) / 50) * 50;
+}
+export const fluidOf = (acts) => acts.reduce((s, a) => s + fluidNeedMl(a), 0);
+
 // Daily hydration goal in ml from Garmin (read together with the activities). Today only.
 export const hydrationGoal = () => actCache.hydrationGoal;
 

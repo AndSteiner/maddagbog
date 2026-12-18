@@ -1,6 +1,6 @@
 // Tjek: look up a food, a dish or an ingredient list and see the fruktose verdict. No login, works offline.
 // The rules and the data are the same files the Maddagbog uses (../fructose.js, ../foods.js, ../foods.json).
-import { assessFood, searchFoods, loadFoods, LEVEL_TEXT } from "../foods.js?v=67";
+import { assessFood, searchFoods, loadFoods, LEVEL_TEXT, fxGrams, fmtGrams } from "../foods.js?v=68";
 import { initInstall } from "../install.js?v=1";
 
 const $ = (id) => document.getElementById(id);
@@ -61,10 +61,10 @@ async function run() {
   const a = assessFood(text, [], list.length === 1 ? list[0] : null);
   put($("out"),
     verdict(a),
-    list.length ? h("h4", { class: "tool-sub" }, "I Frida (kcal pr. 100 g)") : null,
+    list.length ? h("h4", { class: "tool-sub" }, "I Frida (fruktose pr. 100 g)") : null,
     h("ul", { class: "food-list" }, list.map((f) => {
       const fa = assessFood(f.n, [], f, 100);
-      return h("li", {}, h("button", { type: "button", onclick: () => openDetail(f) }, dot(fa.level), h("span", {}, f.n), h("small", {}, `${round(f.k)} kcal`)));
+      return h("li", {}, h("button", { type: "button", onclick: () => openDetail(f) }, dot(fa.level), h("span", {}, f.n), h("small", {}, f.fru != null ? `fruktose ${String(f.fru).replace(".", ",")} g` : "")));
     })),
     h("p", { class: "muted-line small foot" }, "Vurderer kun fri fruktose og sorbitol. Tal fra Frida, DTU Fødevareinstituttet."),
   );
@@ -79,7 +79,8 @@ function openDetail(f, push = true) {
   const refresh = () => {
     const grams = parseFloat(String(g.value).replace(",", ".")) || 0;
     vBox.replaceChildren(verdict(assessFood(f.n, [], f, grams)));
-    kc.textContent = `${round((f.k * grams) / 100)} kcal`;
+    const x = fxGrams(f, grams);
+    kc.textContent = x ? `fruktose ${fmtGrams(x.fru)} · glukose ${fmtGrams(x.glu)}${f.sor != null ? ` · sorbitol ${fmtGrams(x.sor)}` : ""}` : "";
   };
   g.addEventListener("input", refresh);
   const facts = [["Fruktose", f.fru], ["Glukose", f.glu], ["Sorbitol", f.sor]]
@@ -90,7 +91,7 @@ function openDetail(f, push = true) {
     vBox,
     h("div", { class: "tool-amount" }, h("label", { class: "tool-label" }, "Mængde", h("span", { class: "size-field" }, g, h("small", {}, "g"))), kc),
     h("h4", { class: "tool-sub" }, "Pr. 100 g"),
-    h("dl", { class: "g-stats" }, h("div", {}, h("dt", {}, "Energi"), h("dd", {}, `${round(f.k)} kcal`)), facts),
+    h("dl", { class: "g-stats" }, facts),
     h("p", { class: "muted-line small foot" }, f.extra ? "Tallet er et skøn og står ikke i Frida. Tjek pakken." : "Tal fra Frida, DTU Fødevareinstituttet."),
   ));
   refresh();

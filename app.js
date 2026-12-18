@@ -14,17 +14,17 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=67";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=67";
-import * as PB from "./pb.js?v=67";
-import { initTools } from "./tools.js?v=67";
-import { loadFoods } from "./foods.js?v=67";
-import { initWeek } from "./week.js?v=67";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=67";
+import { assessDay, patterns } from "./fructose.js?v=68";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=68";
+import * as PB from "./pb.js?v=68";
+import { initTools } from "./tools.js?v=68";
+import { loadFoods } from "./foods.js?v=68";
+import { initWeek } from "./week.js?v=68";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=68";
 import {
   MEALS, SEVERITIES, mealOf, sevName, isSymptom, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=67";
+} from "./diary.js?v=68";
 
 // ---------- local settings (per device) ----------
 const LS = {
@@ -424,7 +424,6 @@ function updateSuggest() {
     t.textContent = s.e.text;
     const m = document.createElement("small");
     const bits = [mealOf(s.e.meal).name];
-    if (s.e.kcal != null) bits.push(`${s.e.kcal} kcal`);
     if (s.n > 1) bits.push(`${s.n}×`);
     m.textContent = bits.join(" · ");
     li.append(t, m);
@@ -493,7 +492,7 @@ function updateOpts() {
   const typed = el.kcal.value !== "";
   const est = !typed && meal !== "mave" ? kcalOf({ text: el.what.value, meal, kcal: null }) : null;
   $("opt-kcal-text").textContent = typed ? `${el.kcal.value} kcal` : est ? `ca. ${est.kcal} kcal` : "kcal";
-  $("opt-kcal").hidden = meal === "mave";
+  $("opt-kcal").hidden = true;
   $("opt-note-text").textContent = el.note.value.trim() ? "Note ✓" : "Note";
 }
 el.note.addEventListener("input", updateOpts);
@@ -501,7 +500,6 @@ el.note.addEventListener("input", updateOpts);
 // ---------- overview tiles ----------
 function tileSet(k, value, sub) {
   $(`t-${k}`).textContent = value;
-  if ((k === "eaten" || k === "burned") && value !== "–") $(`t-${k}`).insertAdjacentHTML("beforeend", ' <small class="unit">kcal</small>');
   $(`t-${k}-sub`).textContent = sub;
 }
 function tileFx(level, text, sub) {
@@ -563,17 +561,12 @@ function render() {
 
   // Timeline for the day
   const list = sortEntries(entries.filter((e) => e.date === day));
-  const kc = list.map(kcalOf).filter(Boolean);
-  const kcalDay = kc.reduce((s, k) => s + k.kcal, 0);
-  const anyEst = kc.some((k) => k.est);
   el.count.textContent = list.length ? `${list.length} ${list.length === 1 ? "registrering" : "registreringer"}` : "";
-  tileSet("eaten", kc.length ? `${anyEst ? "≈" : ""}${kcalDay.toLocaleString("da-DK")}` : "–", "mad og drikke");
   // Show the last known Garmin numbers for this day at once, so the tiles don't flash while they load.
   const gv = gView.get(day);
   if (gv) {
     tileSet("burned", gv.burned, gv.burnedSub);
     if (gv.burnedHtml) $("t-burned-sub").innerHTML = gv.burnedHtml;
-    if (gv.eatenSub && kc.length) $("t-eaten-sub").innerHTML = gv.eatenSub;
   } else if (garminReady) tileSet("burned", "…", "");
   el.copyDay.hidden = !list.length;
   el.empty.hidden = list.length > 0;
@@ -690,20 +683,19 @@ function renderFluid() {
   if (!drinksToday.length) { tileSet("fluid", "–", ""); $("t-fluid-bar").style.width = "0"; return; }
   const groups = new Map();
   const missing = [];
-  let total = 0, kcalTotal = 0;
+  let total = 0;
   for (const e of drinksToday) {
-    const k = kcalOf(e)?.kcal || 0;
-    kcalTotal += k;
     const ml = volumeOf(e.text);
     if (!ml) { missing.push(e.text); continue; }
     total += ml;
     const g = fluidGroup(e.text);
-    const cur = groups.get(g) || { ml: 0, n: 0, kcal: 0 };
-    cur.ml += ml; cur.n++; cur.kcal += k;
+    const cur = groups.get(g) || { ml: 0, n: 0 };
+    cur.ml += ml; cur.n++;
     groups.set(g, cur);
   }
   $("fl-total").textContent = fmtMl(total);
-  $("fl-kcal").textContent = `${Math.round(kcalTotal).toLocaleString("da-DK")} kcal fra drikke`;
+  const need = fluidOf(dayActs);
+  $("fl-kcal").textContent = need ? `Aktivitet i dag: ca. +${fmtL(need)} væskebehov (skøn). Garmin-målet tager allerede en del med.` : "";
   const goal = goalFor(day);
   tileSet("fluid", fmtMl(total), goal ? `${Math.round((total / goal) * 100)} % af ${fmtMl(goal)}` : `${drinksToday.length} drikke`);
   $("t-fluid-bar").style.width = goal ? `${Math.min(100, (total / goal) * 100)}%` : "0";
@@ -717,7 +709,7 @@ function renderFluid() {
       const n = document.createElement("span");
       n.textContent = name;
       const c = document.createElement("small");
-      c.textContent = g.kcal ? `${g.n}× · ${Math.round(g.kcal)} kcal` : `${g.n}×`;
+      c.textContent = `${g.n}×`;
       const v = document.createElement("b");
       v.textContent = fmtMl(g.ml);
       li.append(n, c, v);
@@ -730,13 +722,22 @@ function renderFluid() {
 
 // ---------- Garmin ----------
 let garminToken = 0;
+let dayActs = [];        // the shown day's Garmin activities (for the fluid panel)
+const fmtL = (ml) => `${(ml / 1000).toLocaleString("da-DK", { maximumFractionDigits: 1 })} l`;
+// Activity tile: active minutes, distance of run/walk and the estimated extra fluid need.
+function activityTile(acts, isToday) {
+  const min = acts.reduce((s, a) => s + (a.min || 0), 0);
+  const need = fluidOf(acts);
+  const dist = runHtml(runOf(acts), walkOf(acts));
+  const html = acts.length ? `${dist}${need ? ` <span class="fl-need">+${fmtL(need)} væske</span>` : ""}` : "";
+  return { value: min ? `${min} min` : "–", sub: acts.length ? "" : (isToday ? "ingen aktivitet endnu" : "ingen aktivitet"), html };
+}
 const gView = new Map(); // day -> what the Garmin part of the tiles last showed
 function saveGView() {
   gView.set(day, {
     burned: $("t-burned").firstChild?.textContent?.trim() || "–",
     burnedSub: $("t-burned-sub").textContent,
-    burnedHtml: $("t-burned-sub").querySelector("em") ? $("t-burned-sub").innerHTML : "",
-    eatenSub: $("t-eaten-sub").querySelector("em") ? $("t-eaten-sub").innerHTML : "",
+    burnedHtml: $("t-burned-sub").querySelector("em, .fl-need") ? $("t-burned-sub").innerHTML : "",
   });
 }
 
@@ -755,8 +756,8 @@ function runHtml(run, walk) {
     return `<em class="run" aria-label="${aria}">${icon}${bits.join(" · ") || label}</em>`;
   };
   if (run && walk) return `${part(run, RUN_ICON, "Løb", false)} ${part(walk, WALK_ICON, "Gåtur", false)}`;
-  if (run) return part(run, RUN_ICON, "Løb", true);
-  if (walk) return part(walk, WALK_ICON, "Gåtur", true);
+  if (run) return part(run, RUN_ICON, "Løb", false);
+  if (walk) return part(walk, WALK_ICON, "Gåtur", false);
   return "";
 }
 
@@ -767,13 +768,8 @@ async function prefetchGarmin(d) {
   try {
     const [g, acts] = await Promise.all([daySummary(conn, d, today), activitiesFor(conn, d)]);
     if (!g || gView.has(d)) return;
-    const run = runOf(acts), walk = walkOf(acts);
-    gView.set(d, {
-      burned: g.total != null ? g.total.toLocaleString("da-DK") : "–",
-      burnedSub: d === today ? "indtil nu" : "hele dagen",
-      burnedHtml: runHtml(run, walk),
-      eatenSub: "",
-    });
+    const at = activityTile(acts, d === today);
+    gView.set(d, { burned: at.value, burnedSub: at.sub, burnedHtml: at.html });
   } catch {}
 }
 
@@ -784,37 +780,24 @@ async function renderGarmin(force = false) {
   if (day > today) { box.hidden = true; tileSet("burned", "–", ""); return; }
   const token = ++garminToken;
   const list = entries.filter((e) => e.date === day);
-  const kc = list.map(kcalOf).filter(Boolean);
-  const eaten = kc.reduce((s, k) => s + k.kcal, 0);
-  const est = kc.some((k) => k.est);
   box.hidden = false;
-  $("g-eaten").textContent = kc.length ? `${est ? "ca. " : ""}${eaten.toLocaleString("da-DK")}` : "–";
   const [g, acts] = await Promise.all([daySummary(conn, day, today, { force }), activitiesFor(conn, day, { force })]);
   if (token !== garminToken) return; // a newer render took over
+  dayActs = acts;
   renderActivities(acts);
   renderFluid();
   markRuns();
-  const run = runOf(acts), walk = walkOf(acts);
   const set = (id, v) => { $(id).textContent = v; };
+  const at = activityTile(acts, day === today);
+  tileSet("burned", at.value, at.sub);
+  if (at.html) $("t-burned-sub").innerHTML = at.html;
   if (!g) {
-    tileSet("burned", "–", "ingen data");
-    ["g-burned", "g-balance", "g-sleep", "g-stress", "g-bb", "g-rhr", "g-steps"].forEach((id) => set(id, "–"));
+    ["g-sleep", "g-stress", "g-bb", "g-rhr", "g-steps"].forEach((id) => set(id, "–"));
     set("g-note", "Ingen Garmin-data for denne dag endnu.");
     saveGView();
     return;
   }
   const isToday = day === today;
-  set("g-burned-label", isToday ? "Forbrændt indtil nu" : "Forbrændt");
-  set("g-burned", g.total != null ? g.total.toLocaleString("da-DK") : "–");
-  tileSet("burned", g.total != null ? g.total.toLocaleString("da-DK") : "–", isToday ? "indtil nu" : "hele dagen");
-  if (run || walk) $("t-burned-sub").innerHTML = runHtml(run, walk);
-  if (g.total != null && kc.length) {
-    const bal = eaten - g.total;
-    set("g-balance", `${bal > 0 ? "+" : bal < 0 ? "−" : ""}${Math.abs(bal).toLocaleString("da-DK")}`);
-    $("g-balance").dataset.sign = bal > 0 ? "plus" : "minus";
-    const word = bal > 0 ? "overskud" : "underskud";
-    $("t-eaten-sub").innerHTML = bal === 0 ? "i balance" : `<em data-sign="${bal > 0 ? "plus" : "minus"}">${Math.abs(bal).toLocaleString("da-DK")}</em> ${word}`;
-  } else { set("g-balance", "–"); delete $("g-balance").dataset.sign; }
   saveGView();
   prefetchGarmin(shiftDay(day, -1)); prefetchGarmin(shiftDay(day, 1));
   if (g.lastSync) {
@@ -828,7 +811,7 @@ async function renderGarmin(force = false) {
   set("g-bb", g.bbLow != null && g.bbHigh != null ? `${g.bbLow}–${g.bbHigh}` : "–");
   set("g-rhr", g.rhr != null ? `${g.rhr} bpm` : "–");
   set("g-steps", g.steps != null ? g.steps.toLocaleString("da-DK") : "–");
-  set("g-note", `Fra Garmin Connect. Forbrændt er hele dagens forbrug inkl. hvilestofskifte og aktiviteter.${isToday ? " Tallene er kun så nye som urets seneste synkronisering – åbn Garmin Connect-appen for at synkronisere nu." : ""}`);
+  set("g-note", `Fra Garmin Connect. Væskebehov ved aktivitet er et skøn ud fra type og varighed – varme og tempo kender appen ikke.${isToday ? " Tallene er kun så nye som urets seneste synkronisering – åbn Garmin Connect-appen for at synkronisere nu." : ""}`);
 }
 
 // A small runner on the days in the week strip where Garmin has a run.
@@ -856,16 +839,18 @@ function renderActivities(acts) {
       a.min != null ? `${a.min} min` : ""].filter(Boolean).join(" · ");
     info.append(name, sub);
     const k = document.createElement("b");
-    k.textContent = a.kcal != null ? `${a.kcal.toLocaleString("da-DK")} kcal` : "–";
+    const need = fluidNeedMl(a);
+    k.textContent = need ? `+${fmtL(need)}` : "–";
+    k.title = "Skønnet ekstra væskebehov";
     li.append(info, k);
     return li;
   }));
   if (acts.length > 1) {
     const li = document.createElement("li");
     li.className = "g-act-sum";
-    const t = document.createElement("span"); t.textContent = "I alt";
+    const t = document.createElement("span"); t.textContent = "I alt (væskebehov, skøn)";
     const k = document.createElement("b");
-    k.textContent = `${acts.reduce((s, a) => s + (a.kcal || 0), 0).toLocaleString("da-DK")} kcal`;
+    k.textContent = `+${fmtL(fluidOf(acts))}`;
     li.append(t, k);
     $("g-act-list").append(li);
   }
@@ -995,7 +980,7 @@ function entryRow(e) {
   const text = document.createElement("p");
   text.className = "what";
   text.textContent = e.text;
-  // One small line under the text: meal · kcal · note
+  // One small line under the text: meal · note
   const meta = document.createElement("p");
   meta.className = "meta";
   const m = mealOf(e.meal);
@@ -1004,14 +989,6 @@ function entryRow(e) {
   tag.style.setProperty("--c", m.color);
   tag.textContent = e.meal === "mave" ? `${m.name} · ${sevName(e.sev).toLowerCase()}` : m.name;
   meta.append(tag);
-  const kc = kcalOf(e);
-  if (kc) {
-    const k = document.createElement("span");
-    k.className = "kcal";
-    k.textContent = kc.est ? `ca. ${fmtKcal(kc.kcal)}` : fmtKcal(kc.kcal);
-    if (kc.est) k.title = `Skøn: ${kc.parts.map((p) => `${p.name} ${p.kcal}`).join(", ")}`;
-    meta.append(k);
-  }
   if (e.note) {
     const n = document.createElement("span");
     n.className = "note";
@@ -1045,7 +1022,7 @@ el.today.addEventListener("click", () => goDay(ymd(new Date())));
 
 el.copyDay.addEventListener("click", async () => {
   const list = sortEntries(entries.filter((e) => e.date === day));
-  try { await navigator.clipboard.writeText(dayText(cap(fLong.format(parseYmd(day))), list.map((e) => ({ ...e, kcal: kcalOf(e)?.kcal ?? null })))); toast("Kopieret"); }
+  try { await navigator.clipboard.writeText(dayText(cap(fLong.format(parseYmd(day))), list.map((e) => ({ ...e, kcal: null })))); toast("Kopieret"); }
   catch { toast("Kunne ikke kopiere"); }
 });
 
@@ -1347,6 +1324,7 @@ function renderDrinkEditor() {
     kc.setAttribute("aria-label", `Kalorier for ${d.name}`);
     const ku = document.createElement("small"); ku.textContent = "kcal";
     kWrap.append(kc, ku);
+    kWrap.hidden = true;   // kcal is no longer shown; the stored value is kept
     const up = document.createElement("button");
     up.type = "button"; up.className = "icon-btn"; up.textContent = "↑"; up.disabled = i === 0;
     up.setAttribute("aria-label", `Flyt ${d.name} op`);

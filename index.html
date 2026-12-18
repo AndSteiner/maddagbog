@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=67">
+  <link rel="stylesheet" href="style.css?v=68">
 </head>
 <body>
   <!-- Setup screen: shown until we have a working connection -->
@@ -53,11 +53,11 @@
     <!-- Day overview: four tiles; tapping one opens its details below -->
     <section class="overview" aria-label="Dagens overblik">
       <div class="tiles">
-        <button type="button" class="tile" data-panel="energy" id="tile-eaten">
-          <small>Indtaget</small><b id="t-eaten">–</b><span id="t-eaten-sub">kcal</span>
+        <button type="button" class="tile" data-panel="energy" id="tile-eaten" hidden>
+          <small>Indtaget</small><b id="t-eaten">–</b><span id="t-eaten-sub"></span>
         </button>
         <button type="button" class="tile" data-panel="energy" id="tile-burned">
-          <small>Forbrændt</small><b id="t-burned">–</b><span id="t-burned-sub">Garmin</span>
+          <small>Aktivitet</small><b id="t-burned">–</b><span id="t-burned-sub">Garmin</span>
         </button>
         <button type="button" class="tile" data-panel="fluid" id="tile-fluid">
           <small>Væske</small><b id="t-fluid">–</b><span id="t-fluid-sub"></span>
@@ -82,11 +82,6 @@
 
       <div class="panel" data-panel="energy" hidden>
         <section id="garmin" class="card garmin" aria-label="Garmin" hidden>
-          <div class="g-energy">
-            <div><small>Indtaget</small><b id="g-eaten">–</b></div>
-            <div><small id="g-burned-label">Forbrændt</small><b id="g-burned">–</b></div>
-            <div><small>Balance</small><b id="g-balance">–</b></div>
-          </div>
           <div id="g-acts" class="g-acts" hidden>
             <h4>Dagens aktivitet</h4>
             <ul id="g-act-list"></ul>
@@ -101,7 +96,7 @@
           <div class="g-sync"><span id="g-sync"></span><button type="button" id="g-refresh" class="link-btn">Opdater</button></div>
           <p id="g-note" class="muted-line"></p>
         </section>
-        <p class="panel-empty">Forbind Garmin Connect i Home Assistant for at se forbrændte kalorier.</p>
+        <p class="panel-empty">Forbind Garmin Connect i Home Assistant for at se aktivitet, søvn og stress.</p>
       </div>
 
       <div class="panel" data-panel="fructose" hidden>
@@ -168,7 +163,7 @@
         <form id="quick-new" class="card quick-new" autocomplete="off" hidden>
           <input id="quick-new-name" type="text" placeholder="Navn, f.eks. Summer Haze" aria-label="Ny drikkevare" required>
           <span class="size-field"><input id="quick-new-size" type="number" inputmode="numeric" min="0" step="1" placeholder="250" aria-label="Størrelse i ml"><small>ml</small></span>
-          <span class="size-field"><input id="quick-new-kcal" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="Kalorier pr. portion"><small>kcal</small></span>
+          <span class="size-field" hidden><input id="quick-new-kcal" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="Kalorier pr. portion"><small>kcal</small></span>
           <button type="button" id="quick-new-cancel">Annuller</button>
           <button type="submit" class="primary">Tilføj</button>
         </form>
@@ -196,7 +191,7 @@
 
       <div class="opt-row">
         <button type="button" class="opt" id="opt-time" aria-expanded="false"><span class="opt-ico">🕐</span><span id="opt-time-text">Nu</span></button>
-        <button type="button" class="opt" id="opt-kcal" aria-expanded="false"><span class="opt-ico">🔥</span><span id="opt-kcal-text">kcal</span></button>
+        <button type="button" class="opt" id="opt-kcal" aria-expanded="false" hidden><span class="opt-ico">🔥</span><span id="opt-kcal-text">kcal</span></button>
         <button type="button" class="opt" id="opt-note" aria-expanded="false"><span class="opt-ico">✎</span><span id="opt-note-text">Note</span></button>
       </div>
 
@@ -308,6 +303,6 @@
 
   <div id="toast" class="toast" hidden><span id="toast-msg"></span><button id="toast-undo" class="link-btn" hidden>Fortryd</button></div>
 
-  <script type="module" src="app.js?v=67"></script>
+  <script type="module" src="app.js?v=68"></script>
 </body>
 </html>
