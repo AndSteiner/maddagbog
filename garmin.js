@@ -96,6 +96,7 @@ export async function activitiesFor(conn, date, { force = false } = {}) {
   return actCache.list
     .filter((a) => a.startTime && localDate(a.startTime) === date)
     .map((a) => ({
+      id: a.activityId ?? null,
       name: a.activityName || "Aktivitet",
       type: a.activityType || "",
       km: a.distance ? a.distance / 1000 : null,
@@ -131,13 +132,24 @@ export const walkOf = (acts) => sumOf(acts.filter((a) => isWalk(a.type)));
 const TYPE_DA = { running: "Løb", walking: "Gang", cycling: "Cykling", swimming: "Svømning", hiking: "Vandretur", strength_training: "Styrketræning", indoor_cycling: "Indendørs cykling", treadmill_running: "Løbebånd", yoga: "Yoga" };
 export const activityType = (t) => TYPE_DA[t] || "";
 
-// Rough extra fluid need of an activity, in ml (rounded to 50). Garmin's data in Home Assistant has
-// no sweat estimate, so this is a guess from type and duration: about 0.7 l/h running, 0.25 l/h
-// walking, 0.5 l/h cycling, 0.35 l/h anything else. Heat and pace are not known.
+// Garmin Connect shows "Forv. svedtab" per activity, but Home Assistant's Garmin integration does not pass it on.
+// So the need is estimated (calibrated on a 85 min run = 771 ml, about 9 ml/min) and can be overridden per activity
+// by typing Garmin's own number; the override is kept on this phone.
+const SWEAT_KEY = "md.sweat";
+const sweatMap = () => { try { return JSON.parse(localStorage.getItem(SWEAT_KEY)) || {}; } catch { return {}; } };
+export const sweatOverride = (a) => (a && a.id != null ? sweatMap()[a.id] ?? null : null);
+export function setSweatOverride(a, ml) {
+  if (!a || a.id == null) return;
+  const m = sweatMap();
+  if (ml == null) delete m[a.id]; else m[a.id] = Math.round(ml);
+  try { localStorage.setItem(SWEAT_KEY, JSON.stringify(m)); } catch {}
+}
 export function fluidNeedMl(a) {
   if (!a || !a.min) return 0;
+  const o = sweatOverride(a);
+  if (o != null) return o;
   const t = a.type || "";
-  const perMin = isRun(t) ? 12 : isWalk(t) ? 4 : /cycling|biking/.test(t) ? 8 : 6;
+  const perMin = isRun(t) ? 9 : isWalk(t) ? 3 : /cycling|biking/.test(t) ? 6 : 4;
   return Math.round((a.min * perMin) / 50) * 50;
 }
 export const fluidOf = (acts) => acts.reduce((s, a) => s + fluidNeedMl(a), 0);

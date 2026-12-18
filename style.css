@@ -443,3 +443,4 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 .online-set { margin: 14px 0 4px; }
 .online-set summary { cursor: pointer; color: var(--muted); font-size: .82rem; }
 .online-set input { width: 100%; margin-top: 6px; }
+.sweat-edit { cursor: pointer; text-decoration: underline dotted; }
