@@ -101,6 +101,7 @@ export async function activitiesFor(conn, date, { force = false } = {}) {
       km: a.distance ? a.distance / 1000 : null,
       min: a.duration ? Math.round(a.duration / 60) : null,
       kcal: a.calories != null ? Math.round(a.calories) : null,
+      hr: a.averageHR ? Math.round(a.averageHR) : null,
       time: (() => { const d = new Date(a.startTime); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`; })(),
     }))
     .sort((a, b) => (a.time < b.time ? -1 : 1));

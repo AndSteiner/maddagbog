@@ -437,3 +437,6 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 .fl-need { margin-left: 6px; font-weight: 600; color: var(--blue, #6aa7ff); font-variant-numeric: tabular-nums; }
 
 .app-version { text-align: center; color: var(--muted); font-size: .72rem; margin: 18px 0 24px; }
+.tile-wide { grid-column: 1 / -1; }
+.plain-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.plain-list li { font-size: .9rem; }
