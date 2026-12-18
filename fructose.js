@@ -48,6 +48,7 @@ const RULES = [
   { w: ["dessertvin", "sødvin", "hedvin", "portvin"], level: "høj", f: "Fri fruktose", why: "Søde vine har overskud af fruktose." },
   { w: ["rom"], exact: true, level: "høj", f: "Fri fruktose", why: "Rom har overskud af fruktose." },
   { w: ["cider"], not: ["cidereddike", "cider eddike"], level: "middel", f: "Fruktose + sorbitol", why: "Cider laves af æbler eller pærer." },
+  { w: ["gran barón", "gran baron"], level: "lav", big: "middel", f: "Fruktose (i balance)", why: "Alkoholfri mousserende vin med ca. 5 g sukker pr. 100 ml fra druemost – fruktose og glukose nogenlunde i balance, ingen sorbitol. Et lille glas går ofte fint." },
   { w: ["kombucha"], level: "middel", f: "Mulig fri fruktose", why: "Kombucha kan have fri fruktose, især med frugtjuice – hold dig til et lille glas." },
   { w: ["appelsinjuice", "appelsin juice", "appelsinsaft", "grapejuice", "grape juice", "grapefrugtjuice", "mandarinjuice", "clementinjuice", "citronjuice", "citronsaft", "limejuice", "limesaft"], level: "lav", big: "middel", f: "Fruktose (i balance)", why: "Citrusjuice har fruktose og glukose i balance og ingen sorbitol – et lille glas (1–1,5 dl) er fint, store glas giver meget fruktose på én gang." },
   { w: ["juice", "smoothie"], not: ["appelsinjuice", "appelsin juice", "appelsinsaft", "grapejuice", "grape juice", "grapefrugtjuice", "mandarinjuice", "clementinjuice", "citronjuice", "citronsaft", "limejuice", "limesaft"], level: "middel", f: "Fri fruktose", why: "Juice og smoothies samler fruktose fra meget frugt." },
