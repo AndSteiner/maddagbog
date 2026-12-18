@@ -107,7 +107,10 @@ export function matchText(text, own = []) {
   const NEG = new RegExp(`(?:i stedet for|istedet for|i stedet af|erstatter|uden|ikke|ingen)\\s+(?:tilsat\\s+)?[${LETTER}-]+`, "gi");
   // "juice fra ½ lime" / "saft af citron" is citrus juice, not generic juice.
   const CITRUS = new RegExp(`(?:juice|saft)\\s+(?:fra|af|presset fra)\\s+(?:[½¼¾\\d/.,]+\\s+)?(?:(?:små|stor|store|en|et|hel|halv|halve)\\s+)*(lime|limes|citron|citroner|appelsin|appelsiner|grapefrugt|mandarin|clementin)`, "gi");
-  let t = ` ${(text || "").toLowerCase().replace(NEG, " ").replace(CITRUS, (_, f) => f.replace(/(er|s)$/, "") + "juice")} `;
+  // Colouring concentrate ("koncentrat fra æble/radise (farve)") and "fruktose … i balance med glukose" are not an excess.
+  const COLOUR = new RegExp(`koncentrat\\s+(?:fra|af)\\s+[^.()]*\\((?:til\\s+)?farve[${LETTER}]*\\)`, "gi");
+  const BALANCED = /fruktose[^.\n]*\bi balance\b[^.\n]*/gi;
+  let t = ` ${(text || "").toLowerCase().replace(COLOUR, " ").replace(BALANCED, " ").replace(NEG, " ").replace(CITRUS, (_, f) => f.replace(/(er|s)$/, "") + "juice")} `;
   const hits = [];
   const safe = [];
   // Own rules first. "ok" removes the word so built-in rules can't flag it.
