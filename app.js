@@ -14,17 +14,17 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=70";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=70";
-import * as PB from "./pb.js?v=70";
-import { initTools } from "./tools.js?v=70";
-import { loadFoods } from "./foods.js?v=70";
-import { initWeek } from "./week.js?v=70";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=70";
+import { assessDay, patterns } from "./fructose.js?v=71";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=71";
+import * as PB from "./pb.js?v=71";
+import { initTools } from "./tools.js?v=71";
+import { loadFoods } from "./foods.js?v=71";
+import { initWeek } from "./week.js?v=71";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=71";
 import {
   MEALS, SEVERITIES, mealOf, sevName, isSymptom, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=70";
+} from "./diary.js?v=71";
 
 // ---------- local settings (per device) ----------
 const LS = {
@@ -502,6 +502,21 @@ function tileSet(k, value, sub) {
   $(`t-${k}`).textContent = value;
   $(`t-${k}-sub`).textContent = sub;
 }
+function renderStomachTile(list) {
+  const sym = list.filter((e) => e.meal === "mave").sort((a, b) => (a.time || "") < (b.time || "") ? -1 : 1);
+  const ul = $("stomach-list");
+  ul.replaceChildren(...sym.map((e) => { const li = document.createElement("li"); li.textContent = `${e.time ? e.time + " · " : ""}${sevName(e.sev)} – ${e.text}`; return li; }));
+  $("stomach-empty").hidden = sym.length > 0;
+  if (!sym.length) return tileSet("stomach", "–", "Intet noteret");
+  const order = ["god", "let", "middel", "kraftig"];
+  const worst = sym.reduce((w, e) => order.indexOf(e.sev) > order.indexOf(w) ? e.sev : w, "god");
+  tileSet("stomach", sevName(worst), `${sym.length} ${sym.length === 1 ? "notering" : "noteringer"}`);
+}
+function pulseView(g, acts) {
+  const hrs = (acts || []).map((a) => a.hr).filter(Boolean);
+  const avg = hrs.length ? Math.round(hrs.reduce((s, x) => s + x, 0) / hrs.length) : null;
+  return { pulse: g?.rhr != null ? `${g.rhr} bpm` : "–", pulseSub: g?.rhr != null ? `hvilepuls${avg ? ` · aktivitet Ø ${avg}` : ""}` : (avg ? `aktivitet Ø ${avg}` : "") };
+}
 function tileFx(level, text, sub) {
   $("tile-fx").dataset.level = level;
   $("t-fx-text").textContent = text;
@@ -568,6 +583,9 @@ function render() {
     tileSet("burned", gv.burned, gv.burnedSub);
     if (gv.burnedHtml) $("t-burned-sub").innerHTML = gv.burnedHtml;
   } else if (garminReady) tileSet("burned", "…", "");
+  renderStomachTile(list);
+  if (gv) tileSet("pulse", gv.pulse || "–", gv.pulseSub || "");
+  else tileSet("pulse", "–", "");
   el.copyDay.hidden = !list.length;
   el.empty.hidden = list.length > 0;
   el.entries.replaceChildren(...list.map(entryRow));
@@ -738,6 +756,7 @@ function saveGView() {
     burned: $("t-burned").firstChild?.textContent?.trim() || "–",
     burnedSub: $("t-burned-sub").textContent,
     burnedHtml: $("t-burned-sub").querySelector("em, .fl-need") ? $("t-burned-sub").innerHTML : "",
+    pulse: $("t-pulse").textContent, pulseSub: $("t-pulse-sub").textContent,
   });
 }
 
@@ -769,7 +788,7 @@ async function prefetchGarmin(d) {
     const [g, acts] = await Promise.all([daySummary(conn, d, today), activitiesFor(conn, d)]);
     if (!g || gView.has(d)) return;
     const at = activityTile(acts, d === today);
-    gView.set(d, { burned: at.value, burnedSub: at.sub, burnedHtml: at.html });
+    gView.set(d, { burned: at.value, burnedSub: at.sub, burnedHtml: at.html, ...pulseView(g, acts) });
   } catch {}
 }
 
@@ -791,6 +810,7 @@ async function renderGarmin(force = false) {
   const at = activityTile(acts, day === today);
   tileSet("burned", at.value, at.sub);
   if (at.html) $("t-burned-sub").innerHTML = at.html;
+  { const pv = pulseView(g, acts); tileSet("pulse", pv.pulse, pv.pulseSub); }
   if (!g) {
     ["g-sleep", "g-stress", "g-bb", "g-rhr", "g-steps"].forEach((id) => set(id, "–"));
     set("g-note", "Ingen Garmin-data for denne dag endnu.");
@@ -1552,5 +1572,3 @@ async function syncGoals() {
     if (changed) { await saveSettings(); render(); }
   } catch (e) { console.warn("goal history", e); }
 }
-
-try { const v = new URL(import.meta.url).searchParams.get("v"); const e = document.getElementById("app-version"); if (e && v) e.textContent = "Version " + v; } catch {}
