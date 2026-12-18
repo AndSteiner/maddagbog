@@ -5,6 +5,7 @@
 //   w      start-of-word stems to look for ("æble" also matches "æblejuice")
 //   exact  the word must end there too (for short words like "rom")
 //   not    exception words that never count ("æbleskive", "kirsebærtomat")
+//   unless the rule is skipped when one of these words is in the text ("majs" in beer is only a trace)
 //   level  "høj" or "middel"
 //   f      factor shown as a tag
 //   why    short reason shown in the app
@@ -34,7 +35,7 @@ const RULES = [
   // ---------- vegetables ----------
   { w: ["asparges"], level: "høj", f: "Fri fruktose", why: "Asparges har overskud af fruktose." },
   { w: ["sukkerært"], level: "høj", f: "Fri fruktose", why: "Sukkerærter har overskud af fruktose." },
-  { w: ["majs", "corn"], not: ["majssirup", "cornflakes", "majsstivelse", "corn syrup"], level: "middel", f: "Sorbitol", why: "Majs har sorbitol i større portioner." },
+  { w: ["majs", "corn"], not: ["majssirup", "cornflakes", "majsstivelse", "corn syrup"], unless: ["øl", "birra", "beer", "bier", "lager", "pilsner", "ale"], level: "middel", f: "Sorbitol", why: "Majs har sorbitol i større portioner." },
   // ---------- sweeteners ----------
   { w: ["honning"], not: ["honningmelon"], level: "høj", f: "Fri fruktose", why: "Honning består mest af fri fruktose." },
   { w: ["agave"], level: "høj", f: "Fri fruktose", why: "Agavesirup er meget fruktoserig." },
@@ -81,6 +82,7 @@ const compile = (r) => ({
   ...r,
   re: new RegExp(`(^|[^${LETTER}])(${r.w.map(reEsc).join("|")})${r.exact ? `(?![${LETTER}])` : ""}`, "i"),
   notRe: r.not ? new RegExp(r.not.map(reEsc).join("|"), "gi") : null,
+  unlessRe: r.unless ? new RegExp(`(^|[^${LETTER}])(${r.unless.map(reEsc).join("|")})(?![${LETTER}])`, "i") : null,
 });
 const COMPILED = RULES.map(compile);
 const SAFE_RE = new RegExp(`(^|[^${LETTER}])(${SAFE.map(reEsc).join("|")})(?![${LETTER}])`, "gi");
@@ -101,7 +103,9 @@ function ownRules(own = []) {
 // Which rules match a piece of text, with portion adjustment.
 // Returns { hits (middel/høj), small (dropped to lav by portion), safe (recognised OK words) }
 export function matchText(text, own = []) {
-  let t = ` ${(text || "").toLowerCase()} `;
+  // "glukosesirup i stedet for honning", "uden honning", "ikke æble": the food was not eaten.
+  const NEG = new RegExp(`(?:i stedet for|istedet for|i stedet af|erstatter|uden|ikke|ingen)\\s+(?:tilsat\\s+)?[${LETTER}-]+`, "gi");
+  let t = ` ${(text || "").toLowerCase().replace(NEG, " ")} `;
   const hits = [];
   const safe = [];
   // Own rules first. "ok" removes the word so built-in rules can't flag it.
@@ -112,6 +116,7 @@ export function matchText(text, own = []) {
     else hits.push(hitFrom(r, m, t));
   }
   for (const r of COMPILED) {
+    if (r.unlessRe && r.unlessRe.test(t)) continue;
     const cleaned = r.notRe ? t.replace(r.notRe, " ") : t;
     const m = cleaned.match(r.re);
     if (!m || hits.some((h) => h.word === m[2])) continue;
