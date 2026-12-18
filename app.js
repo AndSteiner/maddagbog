@@ -6,8 +6,8 @@
 // One extra item without a date holds the settings (own foods, quick drinks) as JSON.
 // Storage and sync are handled entirely by Home Assistant over its WebSocket API.
 
-import { PRESET_DRINKS } from "./presets.js?v=79";
-import { savedFoods, getUsdaKey, setUsdaKey } from "./online.js?v=79";
+import { PRESET_DRINKS } from "./presets.js?v=80";
+import { savedFoods, getUsdaKey, setUsdaKey } from "./online.js?v=80";
 import {
   getAuth,
   createConnection,
@@ -16,17 +16,17 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=79";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=79";
-import * as PB from "./pb.js?v=79";
-import { initTools } from "./tools.js?v=79";
-import { loadFoods, searchFoods } from "./foods.js?v=79";
-import { initWeek } from "./week.js?v=79";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=79";
+import { assessDay, patterns } from "./fructose.js?v=80";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=80";
+import * as PB from "./pb.js?v=80";
+import { initTools } from "./tools.js?v=80";
+import { loadFoods, searchFoods } from "./foods.js?v=80";
+import { initWeek } from "./week.js?v=80";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, sweatOverride, setSweatOverride, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=80";
 import {
   MEALS, SEVERITIES, mealOf, sevName, isSymptom, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=79";
+} from "./diary.js?v=80";
 
 // ---------- local settings (per device) ----------
 const LS = {
@@ -853,7 +853,7 @@ async function renderGarmin(force = false) {
   set("g-bb", g.bbLow != null && g.bbHigh != null ? `${g.bbLow}–${g.bbHigh}` : "–");
   set("g-rhr", g.rhr != null ? `${g.rhr} bpm` : "–");
   set("g-steps", g.steps != null ? g.steps.toLocaleString("da-DK") : "–");
-  set("g-note", `Fra Garmin Connect. Væskebehov ved aktivitet er et skøn ud fra type og varighed – varme og tempo kender appen ikke.${isToday ? " Tallene er kun så nye som urets seneste synkronisering – åbn Garmin Connect-appen for at synkronisere nu." : ""}`);
+  set("g-note", `Fra Garmin Connect. Væskebehov ved aktivitet er et skøn ud fra type og varighed (Garmin giver ikke svedtab videre). Tryk på tallet ved en aktivitet for at skrive Garmins eget “Forv. svedtab”.${isToday ? " Tallene er kun så nye som urets seneste synkronisering – åbn Garmin Connect-appen for at synkronisere nu." : ""}`);
 }
 
 // A small runner on the days in the week strip where Garmin has a run.
@@ -882,8 +882,18 @@ function renderActivities(acts) {
     info.append(name, sub);
     const k = document.createElement("b");
     const need = fluidNeedMl(a);
-    k.textContent = need ? `+${fmtL(need)}` : "–";
-    k.title = "Skønnet ekstra væskebehov";
+    const own = sweatOverride(a) != null;
+    k.textContent = need ? `+${fmtL(need)}${own ? " ✓" : ""}` : "–";
+    k.title = own ? "Dit eget tal fra Garmin Connect" : "Skønnet ekstra væskebehov. Tryk for at skrive Garmins “Forv. svedtab”.";
+    k.className = "sweat-edit";
+    k.addEventListener("click", () => {
+      const v = window.prompt("Garmin Connect “Forv. svedtab” i ml (tom = brug skøn):", sweatOverride(a) ?? "");
+      if (v === null) return;
+      const n = parseFloat(v.replace(",", "."));
+      setSweatOverride(a, Number.isFinite(n) && n > 0 ? n : null);
+      renderGarmin();
+      renderFluid();
+    });
     li.append(info, k);
     return li;
   }));
