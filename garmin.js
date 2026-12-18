@@ -97,6 +97,9 @@ export async function activitiesFor(conn, date, { force = false } = {}) {
     .filter((a) => a.startTime && localDate(a.startTime) === date)
     .map((a) => ({
       id: a.activityId ?? null,
+      date: localDate(a.startTime),
+      lat: a.startLatitude ?? null,
+      lon: a.startLongitude ?? null,
       name: a.activityName || "Aktivitet",
       type: a.activityType || "",
       km: a.distance ? a.distance / 1000 : null,
@@ -135,22 +138,54 @@ export const activityType = (t) => TYPE_DA[t] || "";
 // Garmin Connect shows "Forv. svedtab" per activity, but Home Assistant's Garmin integration does not pass it on.
 // So the need is estimated (calibrated on a 85 min run = 771 ml, about 9 ml/min) and can be overridden per activity
 // by typing Garmin's own number; the override is kept on this phone.
-const SWEAT_KEY = "md.sweat";
-const sweatMap = () => { try { return JSON.parse(localStorage.getItem(SWEAT_KEY)) || {}; } catch { return {}; } };
-export const sweatOverride = (a) => (a && a.id != null ? sweatMap()[a.id] ?? null : null);
+const SWEAT_KEY = "md.sweat", LEARN_KEY = "md.sweatLearn", TEMP_KEY = "md.actTemp";
+const rd = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+export const sweatOverride = (a) => (a && a.id != null ? rd(SWEAT_KEY, {})[a.id] ?? null : null);
+
+// The estimate learns from the numbers typed in (Garmin's own "Forv. svedtab"): ml per minute per kind of
+// activity, corrected for temperature (about 4 % per °C around 5 °C). A start value of 9 ml/min for running
+// (85 min = 771 ml in December) counts as one sample.
+const REF_T = 5;
+const PRIOR = { run: 9, walk: 3, bike: 6, other: 4 };
+const kindOf = (t) => (isRun(t) ? "run" : isWalk(t) ? "walk" : /cycling|biking/.test(t || "") ? "bike" : "other");
+const tf = (t) => (t == null ? 1 : Math.min(1.8, Math.max(0.6, 1 + 0.04 * (t - REF_T))));
+export const tempOf = (a) => (a && a.id != null ? rd(TEMP_KEY, {})[a.id] ?? null : null);
+export const learnedCount = () => rd(LEARN_KEY, []).length;
+function rateFor(kind) {
+  const rates = rd(LEARN_KEY, []).filter((x) => x.kind === kind && x.min >= 10).map((x) => x.ml / x.min / tf(x.t));
+  return (PRIOR[kind] + rates.reduce((s, x) => s + x, 0)) / (1 + rates.length);
+}
 export function setSweatOverride(a, ml) {
   if (!a || a.id == null) return;
-  const m = sweatMap();
-  if (ml == null) delete m[a.id]; else m[a.id] = Math.round(ml);
-  try { localStorage.setItem(SWEAT_KEY, JSON.stringify(m)); } catch {}
+  const m = rd(SWEAT_KEY, {});
+  let learn = rd(LEARN_KEY, []).filter((x) => x.id !== a.id);
+  if (ml == null) delete m[a.id];
+  else { m[a.id] = Math.round(ml); if (a.min) learn.push({ id: a.id, kind: kindOf(a.type), min: a.min, ml: Math.round(ml), t: tempOf(a) }); }
+  wr(SWEAT_KEY, m); wr(LEARN_KEY, learn.slice(-60));
 }
 export function fluidNeedMl(a) {
   if (!a || !a.min) return 0;
   const o = sweatOverride(a);
   if (o != null) return o;
-  const t = a.type || "";
-  const perMin = isRun(t) ? 9 : isWalk(t) ? 3 : /cycling|biking/.test(t) ? 6 : 4;
-  return Math.round((a.min * perMin) / 50) * 50;
+  return Math.round((a.min * rateFor(kindOf(a.type)) * tf(tempOf(a))) / 50) * 50;
+}
+// Temperature at the start of each activity (Open-Meteo, free, no key), cached. True if something new arrived.
+export async function fetchTemps(acts) {
+  const m = rd(TEMP_KEY, {});
+  let changed = false;
+  for (const a of acts) {
+    if (a.id == null || m[a.id] !== undefined || a.lat == null || a.lon == null || !a.date) continue;
+    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 8000);
+    try {
+      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${a.lat.toFixed(2)}&longitude=${a.lon.toFixed(2)}&hourly=temperature_2m&start_date=${a.date}&end_date=${a.date}&timezone=auto`, { signal: ctrl.signal });
+      if (!r.ok) continue;
+      const v = (await r.json())?.hourly?.temperature_2m?.[parseInt(a.time, 10)];
+      if (Number.isFinite(v)) { m[a.id] = Math.round(v * 10) / 10; changed = true; }
+    } catch {} finally { clearTimeout(t); }
+  }
+  if (changed) wr(TEMP_KEY, m);
+  return changed;
 }
 export const fluidOf = (acts) => acts.reduce((s, a) => s + fluidNeedMl(a), 0);
 

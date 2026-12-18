@@ -6,8 +6,8 @@
 // One extra item without a date holds the settings (own foods, quick drinks) as JSON.
 // Storage and sync are handled entirely by Home Assistant over its WebSocket API.
 
-import { PRESET_DRINKS } from "./presets.js?v=80";
-import { savedFoods, getUsdaKey, setUsdaKey } from "./online.js?v=80";
+import { PRESET_DRINKS } from "./presets.js?v=81";
+import { savedFoods, getUsdaKey, setUsdaKey } from "./online.js?v=81";
 import {
   getAuth,
   createConnection,
@@ -16,17 +16,17 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=80";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=80";
-import * as PB from "./pb.js?v=80";
-import { initTools } from "./tools.js?v=80";
-import { loadFoods, searchFoods } from "./foods.js?v=80";
-import { initWeek } from "./week.js?v=80";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, sweatOverride, setSweatOverride, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=80";
+import { assessDay, patterns } from "./fructose.js?v=81";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=81";
+import * as PB from "./pb.js?v=81";
+import { initTools } from "./tools.js?v=81";
+import { loadFoods, searchFoods } from "./foods.js?v=81";
+import { initWeek } from "./week.js?v=81";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, sweatOverride, setSweatOverride, tempOf, fetchTemps, learnedCount, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=81";
 import {
   MEALS, SEVERITIES, mealOf, sevName, isSymptom, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=80";
+} from "./diary.js?v=81";
 
 // ---------- local settings (per device) ----------
 const LS = {
@@ -825,6 +825,7 @@ async function renderGarmin(force = false) {
   const [g, acts] = await Promise.all([daySummary(conn, day, today, { force }), activitiesFor(conn, day, { force })]);
   if (token !== garminToken) return; // a newer render took over
   dayActs = acts;
+  fetchTemps(acts).then((ch) => { if (ch && token === garminToken) renderGarmin(); });
   renderActivities(acts);
   renderFluid();
   markRuns();
@@ -853,7 +854,7 @@ async function renderGarmin(force = false) {
   set("g-bb", g.bbLow != null && g.bbHigh != null ? `${g.bbLow}–${g.bbHigh}` : "–");
   set("g-rhr", g.rhr != null ? `${g.rhr} bpm` : "–");
   set("g-steps", g.steps != null ? g.steps.toLocaleString("da-DK") : "–");
-  set("g-note", `Fra Garmin Connect. Væskebehov ved aktivitet er et skøn ud fra type og varighed (Garmin giver ikke svedtab videre). Tryk på tallet ved en aktivitet for at skrive Garmins eget “Forv. svedtab”.${isToday ? " Tallene er kun så nye som urets seneste synkronisering – åbn Garmin Connect-appen for at synkronisere nu." : ""}`);
+  set("g-note", `Fra Garmin Connect. Væskebehov ved aktivitet er et skøn ud fra type og varighed (Garmin giver ikke svedtab videre). Tryk på tallet ved en aktivitet for at skrive Garmins eget “Forv. svedtab”. Skønnet lærer af dine tal${learnedCount() ? ` (${learnedCount()} indtastet)` : ""} og tager højde for temperaturen.${isToday ? " Tallene er kun så nye som urets seneste synkronisering – åbn Garmin Connect-appen for at synkronisere nu." : ""}`);
 }
 
 // A small runner on the days in the week strip where Garmin has a run.
@@ -878,7 +879,8 @@ function renderActivities(acts) {
     const sub = document.createElement("small");
     sub.textContent = [a.time, activityType(a.type),
       a.km != null ? `${a.km.toLocaleString("da-DK", { maximumFractionDigits: 2 })} km` : "",
-      a.min != null ? `${a.min} min` : ""].filter(Boolean).join(" · ");
+      a.min != null ? `${a.min} min` : "",
+      tempOf(a) != null ? `${String(tempOf(a)).replace(".", ",")} °C` : ""].filter(Boolean).join(" · ");
     info.append(name, sub);
     const k = document.createElement("b");
     const need = fluidNeedMl(a);
