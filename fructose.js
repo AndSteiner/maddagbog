@@ -105,7 +105,9 @@ function ownRules(own = []) {
 export function matchText(text, own = []) {
   // "glukosesirup i stedet for honning", "uden honning", "ikke æble": the food was not eaten.
   const NEG = new RegExp(`(?:i stedet for|istedet for|i stedet af|erstatter|uden|ikke|ingen)\\s+(?:tilsat\\s+)?[${LETTER}-]+`, "gi");
-  let t = ` ${(text || "").toLowerCase().replace(NEG, " ")} `;
+  // "juice fra ½ lime" / "saft af citron" is citrus juice, not generic juice.
+  const CITRUS = new RegExp(`(?:juice|saft)\\s+(?:fra|af|presset fra)\\s+(?:[½¼¾\\d/.,]+\\s+)?(?:(?:små|stor|store|en|et|hel|halv|halve)\\s+)*(lime|limes|citron|citroner|appelsin|appelsiner|grapefrugt|mandarin|clementin)`, "gi");
+  let t = ` ${(text || "").toLowerCase().replace(NEG, " ").replace(CITRUS, (_, f) => f.replace(/(er|s)$/, "") + "juice")} `;
   const hits = [];
   const safe = [];
   // Own rules first. "ok" removes the word so built-in rules can't flag it.
