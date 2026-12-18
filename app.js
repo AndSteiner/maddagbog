@@ -6,6 +6,7 @@
 // One extra item without a date holds the settings (own foods, quick drinks) as JSON.
 // Storage and sync are handled entirely by Home Assistant over its WebSocket API.
 
+import { PRESET_DRINKS } from "./presets.js?v=72";
 import {
   getAuth,
   createConnection,
@@ -14,17 +15,17 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=71";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=71";
-import * as PB from "./pb.js?v=71";
-import { initTools } from "./tools.js?v=71";
-import { loadFoods } from "./foods.js?v=71";
-import { initWeek } from "./week.js?v=71";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=71";
+import { assessDay, patterns } from "./fructose.js?v=72";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=72";
+import * as PB from "./pb.js?v=72";
+import { initTools } from "./tools.js?v=72";
+import { loadFoods } from "./foods.js?v=72";
+import { initWeek } from "./week.js?v=72";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=72";
 import {
   MEALS, SEVERITIES, mealOf, sevName, isSymptom, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=71";
+} from "./diary.js?v=72";
 
 // ---------- local settings (per device) ----------
 const LS = {
@@ -397,6 +398,7 @@ function sugIndex() {
     if (!cur) map.set(k, { e, n: 1, at });
     else { cur.n++; if (at > cur.at) { cur.e = e; cur.at = at; } }
   }
+  if (meal !== "mave") for (const e of PRESET_DRINKS) { const k = sugKey(e.text); if (!map.has(k)) map.set(k, { e, n: 0, at: "" }); }
   return [...map.values()];
 }
 function updateSuggest() {
