@@ -12,7 +12,7 @@
 
 const RULES = [
   // ---------- fruit: excess fructose ----------
-  { w: ["æble"], not: ["æbleskive", "æblecidereddike", "æbleeddike", "æble cider eddike", "æble-cidereddike", "æble eddike"], level: "høj", f: "Fruktose + sorbitol", why: "Æble har meget fri fruktose og sorbitol." },
+  { w: ["æble"], not: ["æbleskive", "æblesyre", "æblesyren", "æblecidereddike", "æbleeddike", "æble cider eddike", "æble-cidereddike", "æble eddike"], level: "høj", f: "Fruktose + sorbitol", why: "Æble har meget fri fruktose og sorbitol." },
   { w: ["pære", "pærer"], not: ["pæredansk"], level: "høj", f: "Fruktose + sorbitol", why: "Pære har meget fri fruktose og sorbitol." },
   { w: ["mango"], not: ["mangold"], level: "høj", f: "Fri fruktose", why: "Mango har meget fri fruktose." },
   { w: ["vandmelon"], level: "høj", f: "Fri fruktose", why: "Vandmelon har meget fri fruktose." },
