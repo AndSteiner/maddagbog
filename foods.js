@@ -1,8 +1,8 @@
 // Food lookup: the Danish food composition database (Frida, DTU) when foods.json is present,
 // plus the app's own fruktose rules. Frida gives kcal and, for many foods, fructose,
 // glucose and sorbitol per 100 g, so free fructose can be computed from real numbers.
-import { matchText } from "./fructose.js?v=67";
-import { EXTRA } from "./extrafoods.js?v=67";
+import { matchText } from "./fructose.js?v=68";
+import { EXTRA } from "./extrafoods.js?v=68";
 
 let foods = null; // [{ n, k, fru, glu, sor, man, l }]  l = lowercase name for search
 let loading = null;
@@ -10,7 +10,7 @@ let loading = null;
 export function loadFoods() {
   if (foods) return Promise.resolve(foods);
   if (!loading) {
-    loading = fetch(new URL("./foods.json?v=67", import.meta.url))
+    loading = fetch(new URL("./foods.json?v=68", import.meta.url))
       .then((r) => (r.ok ? r.json() : { rows: [] }))
       .catch(() => ({ rows: [] }))
       .then((j) => {
@@ -69,6 +69,14 @@ export function numbersLevel(f, grams) {
   const base = why.length ? `${why.join(" og ")} i ${Math.round(g)} g.` : f.fru == null ? "" : `Fruktose og glukose er i balance (${Math.round(g)} g).`;
   return { level, excess, sorb, why: `${base}${noSorb}`.trim() };
 }
+// Grams of fructose, glucose and sorbitol in `grams` of a food with Frida numbers, and the free-fructose excess.
+export function fxGrams(f, grams) {
+  if (!f || (f.fru == null && f.glu == null && f.sor == null)) return null;
+  const k = (grams || 0) / 100;
+  const fru = (f.fru || 0) * k, glu = (f.glu || 0) * k, sor = (f.sor || 0) * k;
+  return { fru, glu, sor, excess: Math.max(0, fru - glu), known: f.fru != null };
+}
+export const fmtGrams = (x) => `${x < 1 ? x.toFixed(2) : x.toFixed(1)} g`.replace(".", ",");
 const fmtG = (x) => `${x < 1 ? x.toFixed(2) : x.toFixed(1)} g`.replace(".", ",");
 
 // One verdict for a food or product: rules on the name/ingredients + Frida numbers if any.

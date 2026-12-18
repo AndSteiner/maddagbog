@@ -1,9 +1,8 @@
 // Tools that work without asking anyone: scan a barcode, read a label photo,
 // check a food for fructose and calculate a recipe. Results go into the normal composer.
-import { assessFood, searchFoods, loadFoods, LEVEL_TEXT } from "./foods.js?v=67";
-import { parseLabel } from "./label.js?v=67";
-import { parseRecipe, withCook, kcalForCook } from "./recipeparse.js?v=67";
-import { COOK_FACTOR } from "./units.js?v=67";
+import { assessFood, searchFoods, loadFoods, LEVEL_TEXT, fxGrams, fmtGrams } from "./foods.js?v=68";
+import { parseLabel } from "./label.js?v=68";
+import { parseRecipe, withCook } from "./recipeparse.js?v=68";
 
 let api = null;              // hooks from app.js
 const dlg = () => document.getElementById("tool");
@@ -153,6 +152,7 @@ async function offProduct(code) {
     const p = j.product, n = p.nutriments || {};
     let kcal100 = n["energy-kcal_100g"] ?? n["energy-kcal"];
     if (kcal100 == null && n.energy_100g != null) kcal100 = n.energy_100g / 4.184;
+    const sugars = n.sugars_100g ?? n.sugars;
     const liquid = /\b(ml|cl|l)\b/i.test(p.quantity || "");
     const size = num(p.product_quantity);
     return {
@@ -160,6 +160,7 @@ async function offProduct(code) {
       name: p.product_name_da || p.product_name || "",
       brand: Array.isArray(p.brands) ? p.brands.join(", ") : (p.brands || "").split(",")[0],
       kcal100: kcal100 == null ? null : Math.round(+kcal100 * 10) / 10,
+      sugar100: sugars == null ? null : Math.round(+sugars * 10) / 10,
       unit: liquid ? "ml" : "g",
       size: size ? round(size) : null,
       serving: num(p.serving_quantity),
@@ -224,7 +225,7 @@ async function shrink(file) {
 // ======================================================================
 function productView(p) {
   const nameIn = h("input", { type: "text", value: p.name || "", placeholder: "Navn på varen", "aria-label": "Navn" });
-  const kcalIn = h("input", { type: "number", inputMode: "decimal", min: "0", step: "any", value: p.kcal100 ?? "", "aria-label": "kcal pr. 100" });
+  const sugarIn = h("input", { type: "number", inputMode: "decimal", min: "0", step: "any", value: p.sugar100 ?? "", "aria-label": "Sukkerarter pr. 100" });
   const unitSel = h("select", { "aria-label": "Enhed" }, h("option", { value: "g" }, "g"), h("option", { value: "ml" }, "ml"));
   unitSel.value = p.unit === "ml" ? "ml" : "g";
   const ingIn = h("textarea", { rows: 3, value: p.ingredients || "", placeholder: "Ingredienser", "aria-label": "Ingredienser" });
@@ -238,8 +239,8 @@ function productView(p) {
   const refresh = () => {
     const a = assessFood(`${nameIn.value} ${ingIn.value}`, api.own());
     vBox.replaceChildren(verdict(a));
-    const k = num(kcalIn.value), amt = num(amtIn.value);
-    total.textContent = k != null && amt != null ? `${round((k * amt) / 100)} kcal` : "– kcal";
+    const sg = num(sugarIn.value), amt = num(amtIn.value);
+    total.textContent = sg != null && amt != null ? `ca. ${String(Math.round((sg * amt) / 10) / 10).replace(".", ",")} g sukker` : "– g sukker";
     const size = num(sizeIn.value);
     const opts = [];
     if (size) opts.push(["Hele", size], ["½", size / 2], ["⅓", size / 3]);
@@ -247,25 +248,24 @@ function productView(p) {
     opts.push(["100", 100]);
     chips.replaceChildren(...opts.map(([l, v]) => h("button", { type: "button", onclick: () => { amtIn.value = round(v); refresh(); } }, `${l}${l === "100" ? ` ${unitTxt()}` : ""}`)));
   };
-  for (const x of [nameIn, kcalIn, ingIn, sizeIn, amtIn]) x.addEventListener("input", refresh);
+  for (const x of [nameIn, sugarIn, ingIn, sizeIn, amtIn]) x.addEventListener("input", refresh);
   unitSel.addEventListener("change", refresh);
 
   const use = async () => {
     const name = nameIn.value.trim();
     if (!name) { nameIn.focus(); return api.toast("Giv varen et navn"); }
-    const k = num(kcalIn.value), amt = num(amtIn.value);
-    const item = { name, brand: p.brand || "", kcal100: k, unit: unitTxt(), size: num(sizeIn.value), ingredients: ingIn.value.trim(), serving: p.serving || null };
+    const sg = num(sugarIn.value), amt = num(amtIn.value), k = p.kcal100 ?? null;
+    const item = { name, brand: p.brand || "", kcal100: k, sugar100: sg, unit: unitTxt(), size: num(sizeIn.value), ingredients: ingIn.value.trim(), serving: p.serving || null };
     if (p.code && (p.source !== "Open Food Facts" || edited(p, item))) await api.saveProduct(p.code, item);
-    const kcal = k != null && amt != null ? round((k * amt) / 100) : null;
     const amount = amt != null ? ` (${round(amt)} ${item.unit})` : "";
-    const per = k != null ? `${k} kcal/100 ${item.unit}` : "";
+    const per = sg != null ? `Sukkerarter ${String(sg).replace(".", ",")} g pr. 100 ${item.unit}` : "";
     const note = [per, item.ingredients ? `Ingredienser: ${item.ingredients.slice(0, 240)}` : ""].filter(Boolean).join(". ");
     if (pickTarget) {
       const cb = pickTarget; pickTarget = null;
       return cb(withCook({ n: `${name}${item.brand && !name.toLowerCase().includes(item.brand.toLowerCase()) ? ` (${item.brand})` : ""}`, k, g: amt ?? 100, own: true, ing: item.ingredients, pack: true }));
     }
     closeTool();
-    api.fill({ text: `${name}${item.brand && !name.toLowerCase().includes(item.brand.toLowerCase()) ? ` (${item.brand})` : ""}${amount}`, kcal, note, meal: item.unit === "ml" ? "drikke" : null });
+    api.fill({ text: `${name}${item.brand && !name.toLowerCase().includes(item.brand.toLowerCase()) ? ` (${item.brand})` : ""}${amount}`, note, meal: item.unit === "ml" ? "drikke" : null });
   };
 
   const src = { "Open Food Facts": "Fra Open Food Facts", gemt: "Gemt af dig", label: "Læst fra etiketten – tjek tallene", manuel: "Skriv selv" }[p.source] || "";
@@ -274,7 +274,7 @@ function productView(p) {
     vBox,
     h("label", { class: "tool-label" }, "Navn", nameIn),
     h("div", { class: "tool-grid" },
-      h("label", { class: "tool-label" }, "kcal pr. 100", h("span", { class: "tool-inline" }, kcalIn, unitSel)),
+      h("label", { class: "tool-label" }, "Sukkerarter pr. 100", h("span", { class: "tool-inline" }, sugarIn, unitSel)),
       h("label", { class: "tool-label" }, "Pakke", h("span", { class: "size-field" }, sizeIn, h("small", {}, unitTxt()))),
     ),
     h("label", { class: "tool-label" }, "Ingredienser", ingIn),
@@ -289,7 +289,7 @@ function productView(p) {
   refresh();
   if (!nameIn.value) setTimeout(() => nameIn.focus(), 50);
 }
-const edited = (p, i) => (p.name || "") !== i.name || (p.kcal100 ?? null) !== i.kcal100 || (p.ingredients || "") !== i.ingredients;
+const edited = (p, i) => (p.name || "") !== i.name || (p.sugar100 ?? null) !== i.sugar100 || (p.ingredients || "") !== i.ingredients;
 
 // ======================================================================
 // Check a food
@@ -307,10 +307,10 @@ function openLookup(initial = "") {
     const a = assessFood(text, api.own(), list.length === 1 ? list[0] : null);
     put(out,
       verdict(a),
-      list.length ? h("h4", { class: "tool-sub" }, "I Frida (kcal pr. 100 g)") : null,
+      list.length ? h("h4", { class: "tool-sub" }, "I Frida (fruktose pr. 100 g)") : null,
       h("ul", { class: "food-list" }, list.map((f) => {
         const fa = assessFood(f.n, api.own(), f, 100);
-        return h("li", {}, h("button", { type: "button", onclick: () => foodView(f) }, dot(fa.level), h("span", {}, f.n), h("small", {}, `${round(f.k)} kcal`)));
+        return h("li", {}, h("button", { type: "button", onclick: () => foodView(f) }, dot(fa.level), h("span", {}, f.n), h("small", {}, f.fru != null ? `fruktose ${String(f.fru).replace(".", ",")} g` : "")));
       })),
     );
   };
@@ -327,7 +327,8 @@ function foodView(f) {
   const refresh = () => {
     const grams = num(g.value) || 0;
     vBox.replaceChildren(verdict(assessFood(f.n, api.own(), f, grams)));
-    kc.textContent = `${round((f.k * grams) / 100)} kcal`;
+    const x = fxGrams(f, grams);
+    kc.textContent = x ? `fruktose ${fmtGrams(x.fru)} · glukose ${fmtGrams(x.glu)}${f.sor != null ? ` · sorbitol ${fmtGrams(x.sor)}` : ""}` : "";
   };
   g.addEventListener("input", refresh);
   const facts = [["Fruktose", f.fru], ["Glukose", f.glu], ["Sorbitol", f.sor]]
@@ -338,10 +339,10 @@ function foodView(f) {
     h("button", { type: "button", class: "primary wide", onclick: () => {
       const grams = num(g.value) || 0;
       closeTool();
-      api.fill({ text: `${f.n} (${round(grams)} g)`, kcal: round((f.k * grams) / 100), note: "" });
+      api.fill({ text: `${f.n} (${round(grams)} g)`, note: "" });
     } }, "Brug i dagbogen"),
     h("h4", { class: "tool-sub" }, "Pr. 100 g"),
-    h("dl", { class: "g-stats" }, h("div", {}, h("dt", {}, "Energi"), h("dd", {}, `${round(f.k)} kcal`)), facts),
+    h("dl", { class: "g-stats" }, facts),
     h("button", { type: "button", class: "link-btn", onclick: () => openLookup(f.n.split(",")[0]) }, "‹ Tilbage"),
   );
   refresh();
@@ -415,8 +416,8 @@ function renderRecipe() {
       const list = await searchFoods(q, 8);
       sugg.replaceChildren(
         ...list.map((f) => h("li", {}, h("button", { type: "button", onclick: () => addRow({ n: f.n, k: f.k, fru: f.fru, glu: f.glu, sor: f.sor, man: f.man, g: 100 }) },
-          dot(assessFood(f.n, api.own(), f, 100).level), h("span", {}, f.n), h("small", {}, `${round(f.k)} kcal`)))),
-        h("li", {}, h("button", { type: "button", onclick: () => addRow({ n: q, k: null, g: 100, own: true }) }, h("span", {}, `Tilføj “${q}” med egne kcal`))),
+          dot(assessFood(f.n, api.own(), f, 100).level), h("span", {}, f.n), h("small", {}, f.fru != null ? `fruktose ${String(f.fru).replace(".", ",")} g` : "")))),
+        h("li", {}, h("button", { type: "button", onclick: () => addRow({ n: q, k: null, g: 100, own: true }) }, h("span", {}, `Tilføj “${q}” (uden tal)`))),
       );
     }, 200);
   });
@@ -425,23 +426,10 @@ function renderRecipe() {
     rowsBox.replaceChildren(...draft.rows.map((r, i) => {
       const g = h("input", { type: "number", inputMode: "decimal", min: "0", step: "any", value: r.g, "aria-label": `Gram ${r.n}` });
       g.addEventListener("input", () => { r.g = num(g.value) || 0; saveDraft(); drawSum(); });
-      const k = r.own || r.est ? h("input", { type: "number", inputMode: "decimal", min: "0", step: "any", value: r.k ?? "", placeholder: "kcal/100", "aria-label": `kcal pr. 100 g ${r.n}` }) : null;
-      if (k) k.addEventListener("input", () => {
-        r.k = num(k.value);
-        if (r.cook && r.k != null) r.kdry = r.cook === "tør" ? r.k : Math.round(r.k * COOK_FACTOR * 10) / 10;
-        saveDraft(); drawSum();
-      });
-      const cook = r.cook ? h("select", { class: "rr-cook", "aria-label": `Tør eller kogt: ${r.n}` }, h("option", { value: "tør" }, "tør"), h("option", { value: "kogt" }, "kogt")) : null;
-      if (cook) {
-        cook.value = r.cook;
-        cook.addEventListener("change", () => { r.cook = cook.value; r.k = kcalForCook(r, r.cook); saveDraft(); drawRows(); });
-      }
       const del = h("button", { type: "button", class: "icon-btn", "aria-label": `Fjern ${r.n}`, onclick: () => { draft.rows.splice(i, 1); saveDraft(); drawRows(); } }, "✕");
       const chk = r.chk ? h("button", { type: "button", class: "rr-chk", title: `Tjek: ${r.raw || r.n}. Tryk for at godkende.`, "aria-label": `Tjek ${r.n}`, onclick: () => { r.chk = false; saveDraft(); drawRows(); } }, "⚠") : null;
       return h("div", { class: "recipe-row" },
         h("span", { class: "rr-name" }, h("span", { class: "rr-dot", id: `rr-dot-${i}` }), chk, h("span", { class: "rr-text" }, r.n, r.raw ? h("small", {}, r.raw) : null)),
-        k ? h("span", { class: "size-field rr-k" }, k, h("small", {}, `kcal/100${r.cook ? "" : ""}`)) : null,
-        cook,
         h("span", { class: "size-field rr-g" }, g, h("small", {}, "g")),
         del);
     }));
@@ -450,29 +438,32 @@ function renderRecipe() {
 
   const calc = () => {
     const share = (num(draft.eaten) || 0) / (num(draft.portions) || 1);
-    let kcal = 0, missing = [];
+    let fru = 0, glu = 0, sor = 0, mFru = 0, mGlu = 0, mSor = 0, missing = [];
     const flagged = [];
     let level = draft.rows.length ? "lav" : "ukendt";
     const order = ["ukendt", "lav", "middel", "høj"];
     draft.rows.forEach((r, i) => {
-      if (r.k == null) missing.push(r.n); else kcal += (r.k * r.g) / 100;
+      const x = r.own ? null : fxGrams(r, r.g);
+      if (!x) missing.push(r.n);
+      else { fru += x.fru; glu += x.glu; sor += x.sor; mFru += x.fru * share; mGlu += x.glu * share; mSor += x.sor * share; }
       const a = assessFood(`${r.n} ${r.ing || ""}`, api.own(), r.own ? null : r, r.g * share);
       const d = document.getElementById(`rr-dot-${i}`);
       if (d) { d.replaceChildren(dot(a.level)); }
       if (a.level === "middel" || a.level === "høj") flagged.push({ r, a });
       if (order.indexOf(a.level) > order.indexOf(level)) level = a.level;
     });
-    return { kcal, mine: kcal * share, share, missing, flagged, level };
+    return { fru, glu, sor, mFru, mGlu, mSor, share, missing, flagged, level };
   };
 
   const drawSum = () => {
     const c = calc();
     put(sum,
       h("div", { class: "g-energy" },
-        h("div", {}, h("small", {}, "Hele retten"), h("b", {}, `${round(c.kcal)} kcal`)),
-        h("div", {}, h("small", {}, "Din andel"), h("b", {}, `${round(c.mine)} kcal`)),
+        h("div", {}, h("small", {}, "Din andel: fruktose"), h("b", {}, fmtGrams(c.mFru))),
+        h("div", {}, h("small", {}, "Glukose"), h("b", {}, fmtGrams(c.mGlu))),
+        h("div", {}, h("small", {}, "Sorbitol"), h("b", {}, fmtGrams(c.mSor))),
       ),
-      c.missing.length ? h("p", { class: "muted-line" }, `Mangler kcal for: ${c.missing.join(", ")}`) : null,
+      c.missing.length ? h("p", { class: "muted-line" }, `Uden tal (vurderes kun på navn): ${c.missing.join(", ")}`) : null,
       verdict({ level: c.level === "ukendt" ? "ukendt" : c.level, reasons: c.flagged.map(({ r, a }) => ({
         word: `${r.n.split(",")[0]} (${round(r.g * c.share)} g)`, level: a.level,
         factor: a.reasons[0]?.factor || "Frida-tal",
@@ -495,7 +486,7 @@ function renderRecipe() {
     const ingr = draft.rows.map((r) => `${r.n.split(",")[0]} ${r.cook ? `(${r.cook}) ` : ""}${round(r.g)} g`).join(", ");
     const portionTxt = `${String(draft.eaten).replace(".", ",")} af ${String(draft.portions).replace(".", ",")} portioner`;
     closeTool();
-    api.fill({ text: `${name} (${portionTxt})`, kcal: round(c.mine), note: `Hele retten ca. ${round(c.kcal)} kcal: ${ingr}` });
+    api.fill({ text: `${name} (${portionTxt})`, note: `Fruktose-skøn for din andel: ca. ${fmtGrams(c.mFru)} fruktose, ${fmtGrams(c.mGlu)} glukose, ${fmtGrams(c.mSor)} sorbitol. ${ingr}` });
   };
   const saveRecipe = async () => {
     const name = draft.name.trim();

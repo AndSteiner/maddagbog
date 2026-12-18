@@ -17,6 +17,13 @@ export function kcalFromText(text) {
   return null;
 }
 
+// Sugars per 100 g/ml: "heraf sukkerarter 3,3 g", "of which sugars 5 g". Not "sukkerfri".
+export function sugarsFromText(text) {
+  const t = text.replace(/\s+/g, " ");
+  const m = t.match(/(?:heraf\s+)?(?:sukkerarter|sukker|sugars?)\s*[:.]?\s*(\d+(?:[.,]\d+)?)\s*g\b/i) || t.match(/of\s+which\s+sugars?\s*[:.]?\s*(\d+(?:[.,]\d+)?)\s*g/i);
+  return m ? num(m[1]) : null;
+}
+
 // Per 100 ml or per 100 g.
 export function unitFromText(text) {
   if (/(pr\.?|per|pro)\s*100\s*ml/i.test(text)) return "ml";
@@ -58,6 +65,7 @@ function toBase(n, unit) {
 export function parseLabel(text) {
   return {
     kcal100: kcalFromText(text),
+    sugar100: sugarsFromText(text),
     unit: unitFromText(text),
     ingredients: ingredientsFromText(text),
     size: sizeFromText(text),

@@ -432,3 +432,6 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 
 /* ---------- meal photo ---------- */
 .timeline .thumb { display: block; width: 96px; height: 96px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); margin-top: 6px; }
+
+/* activity tile: estimated extra fluid need */
+.fl-need { margin-left: 6px; font-weight: 600; color: var(--blue, #6aa7ff); font-variant-numeric: tabular-nums; }
