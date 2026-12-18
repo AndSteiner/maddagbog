@@ -1,8 +1,8 @@
 // Food lookup: the Danish food composition database (Frida, DTU) when foods.json is present,
 // plus the app's own fruktose rules. Frida gives kcal and, for many foods, fructose,
 // glucose and sorbitol per 100 g, so free fructose can be computed from real numbers.
-import { matchText } from "./fructose.js?v=76";
-import { EXTRA } from "./extrafoods.js?v=76";
+import { matchText } from "./fructose.js?v=77";
+import { EXTRA } from "./extrafoods.js?v=77";
 
 let foods = null; // [{ n, k, fru, glu, sor, man, l }]  l = lowercase name for search
 let loading = null;
@@ -10,7 +10,7 @@ let loading = null;
 export function loadFoods() {
   if (foods) return Promise.resolve(foods);
   if (!loading) {
-    loading = fetch(new URL("./foods.json?v=76", import.meta.url))
+    loading = fetch(new URL("./foods.json?v=77", import.meta.url))
       .then((r) => (r.ok ? r.json() : { rows: [] }))
       .catch(() => ({ rows: [] }))
       .then((j) => {
