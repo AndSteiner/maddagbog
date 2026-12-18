@@ -1,9 +1,9 @@
 // Tools that work without asking anyone: scan a barcode, read a label photo,
 // check a food for fructose and calculate a recipe. Results go into the normal composer.
-import { assessFood, searchFoods, loadFoods, LEVEL_TEXT, fxGrams, fmtGrams } from "./foods.js?v=75";
-import { parseLabel } from "./label.js?v=75";
-import { fetchOnline, searchSaved, saveFound, unsaveFound, isSaved, rowAssess, srcNote, getUsdaKey, setUsdaKey } from "./online.js?v=75";
-import { parseRecipe, withCook } from "./recipeparse.js?v=75";
+import { assessFood, searchFoods, loadFoods, LEVEL_TEXT, fxGrams, fmtGrams } from "./foods.js?v=76";
+import { parseLabel } from "./label.js?v=76";
+import { fetchOnline, searchSaved, saveFound, unsaveFound, isSaved, rowAssess, srcNote } from "./online.js?v=76";
+import { parseRecipe, withCook } from "./recipeparse.js?v=76";
 
 let api = null;              // hooks from app.js
 const dlg = () => document.getElementById("tool");
@@ -332,11 +332,7 @@ function openLookup(initial = "") {
     );
   };
   q.addEventListener("input", () => { clearTimeout(q._t); q._t = setTimeout(run, 200); });
-  const keyIn = h("input", { type: "text", value: getUsdaKey(), placeholder: "Bruger USDA's demo-nøgle, hvis tom", autocomplete: "off", "aria-label": "USDA-nøgle" });
-  keyIn.addEventListener("change", () => { setUsdaKey(keyIn.value); api.toast("USDA-nøgle gemt på denne telefon"); });
   show("Tjek fødevare", q, out,
-    h("details", { class: "online-set" }, h("summary", {}, "Online-søgning: USDA-nøgle"),
-      h("p", { class: "muted-line small" }, "Søger også i USDA og Open Food Facts. Din egen gratis USDA-nøgle (fdc.nal.usda.gov) kan lægges her; den gemmes kun på denne telefon."), keyIn),
     h("p", { class: "muted-line small" }, "Vurderer kun fri fruktose og sorbitol. Tal fra Frida, DTU Fødevareinstituttet, og online fra USDA og Open Food Facts."));
   loadFoods().then(run);
   setTimeout(() => q.focus(), 50);

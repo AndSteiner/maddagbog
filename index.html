@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=75">
+  <link rel="stylesheet" href="style.css?v=76">
 </head>
 <body>
   <!-- Setup screen: shown until we have a working connection -->
@@ -293,6 +293,11 @@
       <p class="muted small">Kun knapper med en størrelse i ml. "Fortryd" trækker det fra igen.</p>
     </div>
 
+    <h3 class="sub-head">Online-søgning</h3>
+    <label for="usda-key">USDA-nøgle</label>
+    <input id="usda-key" type="text" autocomplete="off" placeholder="Bruger USDA's demo-nøgle, hvis tom">
+    <p class="muted small">Opslag søger også i USDA og Open Food Facts. Få en gratis nøgle på fdc.nal.usda.gov/api-key-signup. Den gemmes kun på denne telefon.</p>
+
     <h3 class="sub-head">Egne fødevarer</h3>
     <p class="muted small">Ord du selv har lært, hvordan du tåler. De går forud for appens egen liste og gemmes i Home Assistant.</p>
     <form id="own-form" class="own-form" autocomplete="off">
@@ -314,7 +319,7 @@
 
   <div id="toast" class="toast" hidden><span id="toast-msg"></span><button id="toast-undo" class="link-btn" hidden>Fortryd</button></div>
 
-  <p class="app-version" id="app-version">Version 2.4.1</p>
-  <script type="module" src="app.js?v=75"></script>
+  <p class="app-version" id="app-version">Version 2.4.2</p>
+  <script type="module" src="app.js?v=76"></script>
 </body>
 </html>
