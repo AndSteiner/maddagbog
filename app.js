@@ -6,8 +6,8 @@
 // One extra item without a date holds the settings (own foods, quick drinks) as JSON.
 // Storage and sync are handled entirely by Home Assistant over its WebSocket API.
 
-import { PRESET_DRINKS } from "./presets.js?v=77";
-import { savedFoods, getUsdaKey, setUsdaKey } from "./online.js?v=77";
+import { PRESET_DRINKS } from "./presets.js?v=78";
+import { savedFoods, getUsdaKey, setUsdaKey } from "./online.js?v=78";
 import {
   getAuth,
   createConnection,
@@ -16,17 +16,17 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=77";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=77";
-import * as PB from "./pb.js?v=77";
-import { initTools } from "./tools.js?v=77";
-import { loadFoods } from "./foods.js?v=77";
-import { initWeek } from "./week.js?v=77";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=77";
+import { assessDay, patterns } from "./fructose.js?v=78";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=78";
+import * as PB from "./pb.js?v=78";
+import { initTools } from "./tools.js?v=78";
+import { loadFoods, searchFoods } from "./foods.js?v=78";
+import { initWeek } from "./week.js?v=78";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=78";
 import {
   MEALS, SEVERITIES, mealOf, sevName, isSymptom, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=77";
+} from "./diary.js?v=78";
 
 // ---------- local settings (per device) ----------
 const LS = {
@@ -424,6 +424,30 @@ function updateSuggest() {
   }
   scored.sort((a, b) => b[0] - a[0] || b[1] - a[1] || (b[2] > a[2] ? 1 : -1));
   sugList = scored.slice(0, 5).map((x) => x[3]);
+  drawSuggest();
+  if (meal !== "mave" && q.length >= 2) addFoodSuggest(q);
+}
+// Rows from Frida (at once) and, after a typing pause, USDA / Open Food Facts are added below the diary's own suggestions.
+const foodSug = (f, tag) => ({ e: { text: f.n, meal, kcal: null, date: "", time: "",
+  note: f.fru != null ? `Fruktose ${String(f.fru).replace(".", ",")} g og glukose ${String(f.glu ?? 0).replace(".", ",")} g pr. 100 g (${tag}).` : `Fra ${tag}${f.ing ? `: ${f.ing.slice(0, 200)}` : ""}` }, n: 0, tag });
+var sugSeq = 0;
+async function addFoodSuggest(q) {
+  const my = ++sugSeq;
+  const have = new Set(sugList.map((s) => sugKey(s.e.text)));
+  const add = (rows, tag) => {
+    if (my !== sugSeq || sugKey(el.what.value) !== q) return;
+    for (const f of rows) { const k = sugKey(f.n); if (!have.has(k) && sugList.length < 8) { have.add(k); sugList.push(foodSug(f, tag)); } }
+    drawSuggest();
+  };
+  add(searchSaved(q), "Mine fund");
+  add(await searchFoods(q, 4), "Frida");
+  if (q.length < 3) return;
+  await new Promise((r) => setTimeout(r, 700));
+  if (my !== sugSeq || sugKey(el.what.value) !== q) return;
+  const { rows } = await fetchOnline(q);
+  add(rows.map((f) => ({ ...f, n: f.n })), "online");
+}
+function drawSuggest() {
   if (!sugList.length) return hideSuggest();
   sugBox.replaceChildren(...sugList.map((s, i) => {
     const li = document.createElement("li");
@@ -432,7 +456,7 @@ function updateSuggest() {
     const t = document.createElement("span");
     t.textContent = s.e.text;
     const m = document.createElement("small");
-    const bits = [mealOf(s.e.meal).name];
+    const bits = [s.tag || mealOf(s.e.meal).name];
     if (s.n > 1) bits.push(`${s.n}×`);
     m.textContent = bits.join(" · ");
     li.append(t, m);
@@ -441,7 +465,7 @@ function updateSuggest() {
   }));
   sugBox.hidden = false;
 }
-function hideSuggest() { if (!sugBox) return; sugBox.hidden = true; sugList = []; sugActive = -1; }
+function hideSuggest() { sugSeq++; if (!sugBox) return; sugBox.hidden = true; sugList = []; sugActive = -1; }
 function pickSuggest(i) {
   const s = sugList[i];
   if (!s) return;
