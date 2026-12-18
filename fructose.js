@@ -109,7 +109,7 @@ export function matchText(text, own = []) {
   const CITRUS = new RegExp(`(?:juice|saft)\\s+(?:fra|af|presset fra)\\s+(?:[½¼¾\\d/.,]+\\s+)?(?:(?:små|stor|store|en|et|hel|halv|halve)\\s+)*(lime|limes|citron|citroner|appelsin|appelsiner|grapefrugt|mandarin|clementin)`, "gi");
   // Colouring concentrate ("koncentrat fra æble/radise (farve)") and "fruktose … i balance med glukose" are not an excess.
   const COLOUR = new RegExp(`koncentrat\\s+(?:fra|af)\\s+[^.()]*\\((?:til\\s+)?farve[${LETTER}]*\\)`, "gi");
-  const BALANCED = /fruktose[^.\n]*\bi balance\b[^.\n]*/gi;
+  const BALANCED = /fruktose[^\n]{0,40}?(?<!ikke )(?<!ej )\bi balance\b[^\n.]*/gi;
   let t = ` ${(text || "").toLowerCase().replace(COLOUR, " ").replace(BALANCED, " ").replace(NEG, " ").replace(CITRUS, (_, f) => f.replace(/(er|s)$/, "") + "juice")} `;
   const hits = [];
   const safe = [];
