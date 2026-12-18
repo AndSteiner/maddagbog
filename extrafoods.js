@@ -3,6 +3,7 @@
 // or type the number from the label to replace them.
 // [name, kcal, fructose, glucose, sorbitol]  (null = unknown, the app's name rules decide)
 export const EXTRA = [
+  ["Vitamin Well Electrolytes, citron/lime (etiket)", 17, null, null, null],
   ["Folk Kombucha Sour Cherry (etiket)", 15, null, null, null],
   ["Folk Kombucha Sea Buckthorn (etiket)", 14, null, null, null],
   ["Folk Kombucha Lion's Mane (etiket)", 14, null, null, null],
