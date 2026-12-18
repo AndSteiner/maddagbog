@@ -3,6 +3,7 @@
 // or type the number from the label to replace them.
 // [name, kcal, fructose, glucose, sorbitol]  (null = unknown, the app's name rules decide)
 export const EXTRA = [
+  ["Gran Barón 0,0 % mousserende (etiket)", 23, null, null, null],
   ["Nudler, tørre (skøn)", 360, null, null, null],
   ["Risnudler, tørre (skøn)", 360, null, null, null],
   ["Glasnudler, tørre (skøn)", 350, null, null, null],
