@@ -1,7 +1,8 @@
 // Tjek: look up a food, a dish or an ingredient list and see the fruktose verdict. No login, works offline.
 // The rules and the data are the same files the Maddagbog uses (../fructose.js, ../foods.js, ../foods.json).
-import { assessFood, searchFoods, loadFoods, LEVEL_TEXT, fxGrams, fmtGrams } from "../foods.js?v=72";
+import { assessFood, searchFoods, loadFoods, LEVEL_TEXT, fxGrams, fmtGrams } from "../foods.js?v=73";
 import { initInstall } from "../install.js?v=1";
+import { fetchOnline, searchSaved, saveFound, unsaveFound, isSaved, rowAssess, srcNote, getUsdaKey, setUsdaKey } from "../online.js?v=73";
 
 const $ = (id) => document.getElementById(id);
 const round = (n) => Math.round(n);
@@ -29,7 +30,7 @@ function verdict(a) {
     h("div", { class: "verdict-head" }, h("span", { class: "fx-dot" }), h("b", {}, t.label)),
     h("p", {}, a.reasons.length ? "" : t.text),
     reasons.length ? h("ul", {}, reasons) : null,
-    a.numbers && a.numbers.why ? h("p", { class: "muted-line" }, `Frida: ${a.numbers.why}`) : null,
+    a.numbers && a.numbers.why ? h("p", { class: "muted-line" }, `Tal: ${a.numbers.why}`) : null,
   );
 }
 
@@ -58,15 +59,35 @@ async function run() {
   }
   const list = await searchFoods(text, 12);
   if (my !== seq) return;
-  const a = assessFood(text, [], list.length === 1 ? list[0] : null);
+  const mine = searchSaved(text);
+  const a = assessFood(text, [], list.length === 1 && !mine.length ? list[0] : null);
+  const item = (f) => {
+    const fa = rowAssess(assessFood, f, [], 100);
+    return h("li", {}, h("button", { type: "button", onclick: () => openDetail(f) }, dot(fa.level), h("span", {}, f.n), h("small", {}, f.fru != null ? `fruktose ${String(f.fru).replace(".", ",")} g` : (f.src || ""))));
+  };
+  const on = h("div", { class: "online-out" }, text.length >= 3 ? h("p", { class: "muted-line small" }, "Søger online…") : null);
+  const keyIn = h("input", { type: "text", value: getUsdaKey(), placeholder: "Bruger USDA's demo-nøgle, hvis tom", autocomplete: "off", "aria-label": "USDA-nøgle" });
+  keyIn.addEventListener("change", () => setUsdaKey(keyIn.value));
   put($("out"),
     verdict(a),
+    mine.length ? h("h4", { class: "tool-sub" }, "Mine fund") : null,
+    mine.length ? h("ul", { class: "food-list" }, mine.map(item)) : null,
     list.length ? h("h4", { class: "tool-sub" }, "I Frida (fruktose pr. 100 g)") : null,
-    h("ul", { class: "food-list" }, list.map((f) => {
-      const fa = assessFood(f.n, [], f, 100);
-      return h("li", {}, h("button", { type: "button", onclick: () => openDetail(f) }, dot(fa.level), h("span", {}, f.n), h("small", {}, f.fru != null ? `fruktose ${String(f.fru).replace(".", ",")} g` : "")));
-    })),
-    h("p", { class: "muted-line small foot" }, "Vurderer kun fri fruktose og sorbitol. Tal fra Frida, DTU Fødevareinstituttet."),
+    h("ul", { class: "food-list" }, list.map(item)),
+    on,
+    h("details", { class: "online-set" }, h("summary", {}, "Online-søgning"),
+      h("p", { class: "muted-line small" }, "Søger også i USDA og Open Food Facts. Din egen gratis USDA-nøgle (fdc.nal.usda.gov) kan lægges her; den gemmes kun på denne telefon."), keyIn),
+    h("p", { class: "muted-line small foot" }, "Vurderer kun fri fruktose og sorbitol. Tal fra Frida, DTU Fødevareinstituttet, og online fra USDA og Open Food Facts."),
+  );
+  if (text.length < 3) return;
+  await new Promise((r) => setTimeout(r, 500));
+  if (my !== seq) return;
+  const { rows, note } = await fetchOnline(text);
+  if (my !== seq) return;
+  on.replaceChildren(
+    rows.length ? h("h4", { class: "tool-sub" }, "Online (USDA og Open Food Facts)") : null,
+    rows.length ? h("ul", { class: "food-list" }, rows.map(item)) : null,
+    note ? h("p", { class: "muted-line small" }, note) : null,
   );
 }
 
@@ -78,7 +99,7 @@ function openDetail(f, push = true) {
   const kc = h("b", { class: "tool-total" });
   const refresh = () => {
     const grams = parseFloat(String(g.value).replace(",", ".")) || 0;
-    vBox.replaceChildren(verdict(assessFood(f.n, [], f, grams)));
+    vBox.replaceChildren(verdict(rowAssess(assessFood, f, [], grams)));
     const x = fxGrams(f, grams);
     kc.textContent = x ? `fruktose ${fmtGrams(x.fru)} · glukose ${fmtGrams(x.glu)}${f.sor != null ? ` · sorbitol ${fmtGrams(x.sor)}` : ""}` : "";
   };
@@ -92,7 +113,11 @@ function openDetail(f, push = true) {
     h("div", { class: "tool-amount" }, h("label", { class: "tool-label" }, "Mængde", h("span", { class: "size-field" }, g, h("small", {}, "g"))), kc),
     h("h4", { class: "tool-sub" }, "Pr. 100 g"),
     h("dl", { class: "g-stats" }, facts),
-    h("p", { class: "muted-line small foot" }, f.extra ? "Tallet er et skøn og står ikke i Frida. Tjek pakken." : "Tal fra Frida, DTU Fødevareinstituttet."),
+    h("p", { class: "muted-line small foot" }, srcNote(f)),
+    f.src ? (() => {
+      const b = h("button", { type: "button", onclick: () => { if (isSaved(f.n)) { unsaveFound(f.n); b.textContent = "☆ Gem i mine fund"; } else { saveFound(f); b.textContent = "★ Gemt i mine fund"; } } }, isSaved(f.n) ? "★ Gemt i mine fund" : "☆ Gem i mine fund");
+      return b;
+    })() : null,
   ));
   refresh();
   $("search-view").hidden = true;

@@ -1,8 +1,8 @@
 // Food lookup: the Danish food composition database (Frida, DTU) when foods.json is present,
 // plus the app's own fruktose rules. Frida gives kcal and, for many foods, fructose,
 // glucose and sorbitol per 100 g, so free fructose can be computed from real numbers.
-import { matchText } from "./fructose.js?v=72";
-import { EXTRA } from "./extrafoods.js?v=72";
+import { matchText } from "./fructose.js?v=73";
+import { EXTRA } from "./extrafoods.js?v=73";
 
 let foods = null; // [{ n, k, fru, glu, sor, man, l }]  l = lowercase name for search
 let loading = null;
@@ -10,7 +10,7 @@ let loading = null;
 export function loadFoods() {
   if (foods) return Promise.resolve(foods);
   if (!loading) {
-    loading = fetch(new URL("./foods.json?v=72", import.meta.url))
+    loading = fetch(new URL("./foods.json?v=73", import.meta.url))
       .then((r) => (r.ok ? r.json() : { rows: [] }))
       .catch(() => ({ rows: [] }))
       .then((j) => {
@@ -65,7 +65,7 @@ export function numbersLevel(f, grams) {
   else if (excess >= 0.15) { level = "middel"; why.push(`${fmtG(excess)} fri fruktose`); }
   if (sorb >= 0.5) { level = "høj"; why.push(`${fmtG(sorb)} sorbitol`); }
   else if (sorb >= 0.2) { level = maxLevel(level, "middel"); why.push(`${fmtG(sorb)} sorbitol`); }
-  const noSorb = f.sor == null ? " Frida har ingen tal for sorbitol." : "";
+  const noSorb = f.sor == null ? " Ingen tal for sorbitol." : "";
   const base = why.length ? `${why.join(" og ")} i ${Math.round(g)} g.` : f.fru == null ? "" : `Fruktose og glukose er i balance (${Math.round(g)} g).`;
   return { level, excess, sorb, why: `${base}${noSorb}`.trim() };
 }
