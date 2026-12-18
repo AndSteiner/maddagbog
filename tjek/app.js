@@ -1,6 +1,6 @@
 // Tjek: look up a food, a dish or an ingredient list and see the fruktose verdict. No login, works offline.
 // The rules and the data are the same files the Maddagbog uses (../fructose.js, ../foods.js, ../foods.json).
-import { assessFood, searchFoods, loadFoods, LEVEL_TEXT, fxGrams, fmtGrams } from "../foods.js?v=68";
+import { assessFood, searchFoods, loadFoods, LEVEL_TEXT, fxGrams, fmtGrams } from "../foods.js?v=69";
 import { initInstall } from "../install.js?v=1";
 
 const $ = (id) => document.getElementById(id);
@@ -116,3 +116,5 @@ initInstall("Tjek");
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(() => { $("offline").hidden = false; }).catch(() => {});
 }
+
+try { const v = new URL(import.meta.url).searchParams.get("v"); const e = document.getElementById("app-version"); if (e && v) e.textContent = "Version " + v; } catch {}
