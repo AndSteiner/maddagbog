@@ -14,17 +14,17 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=69";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=69";
-import * as PB from "./pb.js?v=69";
-import { initTools } from "./tools.js?v=69";
-import { loadFoods } from "./foods.js?v=69";
-import { initWeek } from "./week.js?v=69";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=69";
+import { assessDay, patterns } from "./fructose.js?v=70";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=70";
+import * as PB from "./pb.js?v=70";
+import { initTools } from "./tools.js?v=70";
+import { loadFoods } from "./foods.js?v=70";
+import { initWeek } from "./week.js?v=70";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=70";
 import {
   MEALS, SEVERITIES, mealOf, sevName, isSymptom, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=69";
+} from "./diary.js?v=70";
 
 // ---------- local settings (per device) ----------
 const LS = {
