@@ -1,8 +1,9 @@
 // Tools that work without asking anyone: scan a barcode, read a label photo,
 // check a food for fructose and calculate a recipe. Results go into the normal composer.
-import { assessFood, searchFoods, loadFoods, LEVEL_TEXT, fxGrams, fmtGrams } from "./foods.js?v=72";
-import { parseLabel } from "./label.js?v=72";
-import { parseRecipe, withCook } from "./recipeparse.js?v=72";
+import { assessFood, searchFoods, loadFoods, LEVEL_TEXT, fxGrams, fmtGrams } from "./foods.js?v=73";
+import { parseLabel } from "./label.js?v=73";
+import { fetchOnline, searchSaved, saveFound, unsaveFound, isSaved, rowAssess, srcNote, getUsdaKey, setUsdaKey } from "./online.js?v=73";
+import { parseRecipe, withCook } from "./recipeparse.js?v=73";
 
 let api = null;              // hooks from app.js
 const dlg = () => document.getElementById("tool");
@@ -52,7 +53,7 @@ function verdict(a) {
     h("div", { class: "verdict-head" }, h("span", { class: "fx-dot" }), h("b", {}, t.label)),
     h("p", {}, a.reasons.length ? "" : t.text),
     reasons.length ? h("ul", {}, reasons) : null,
-    a.numbers && a.numbers.why ? h("p", { class: "muted-line" }, `Frida: ${a.numbers.why}`) : null,
+    a.numbers && a.numbers.why ? h("p", { class: "muted-line" }, `Tal: ${a.numbers.why}`) : null,
   );
 }
 const dot = (level) => h("span", { class: "fx-dot", "data-level": level, title: LEVEL_TEXT[level].label });
@@ -304,18 +305,39 @@ function openLookup(initial = "") {
     if (!text) { out.replaceChildren(h("p", { class: "muted-line" }, "Skriv en fødevare, en ret eller en ingrediensliste.")); return; }
     const list = await searchFoods(text, 12);
     if (my !== seq) return;
-    const a = assessFood(text, api.own(), list.length === 1 ? list[0] : null);
+    const mine = searchSaved(text);
+    const a = assessFood(text, api.own(), list.length === 1 && !mine.length ? list[0] : null);
+    const item = (f) => {
+      const fa = rowAssess(assessFood, f, api.own(), 100);
+      return h("li", {}, h("button", { type: "button", onclick: () => foodView(f) }, dot(fa.level), h("span", {}, f.n), h("small", {}, f.fru != null ? `fruktose ${String(f.fru).replace(".", ",")} g` : (f.src || ""))));
+    };
+    const on = h("div", { class: "online-out" }, text.length >= 3 ? h("p", { class: "muted-line small" }, "Søger online…") : null);
     put(out,
       verdict(a),
+      mine.length ? h("h4", { class: "tool-sub" }, "Mine fund") : null,
+      mine.length ? h("ul", { class: "food-list" }, mine.map(item)) : null,
       list.length ? h("h4", { class: "tool-sub" }, "I Frida (fruktose pr. 100 g)") : null,
-      h("ul", { class: "food-list" }, list.map((f) => {
-        const fa = assessFood(f.n, api.own(), f, 100);
-        return h("li", {}, h("button", { type: "button", onclick: () => foodView(f) }, dot(fa.level), h("span", {}, f.n), h("small", {}, f.fru != null ? `fruktose ${String(f.fru).replace(".", ",")} g` : "")));
-      })),
+      h("ul", { class: "food-list" }, list.map(item)),
+      on,
+    );
+    if (text.length < 3) return;
+    await new Promise((r) => setTimeout(r, 500));   // wait until typing has paused
+    if (my !== seq) return;
+    const { rows, note } = await fetchOnline(text);
+    if (my !== seq) return;
+    on.replaceChildren(
+      rows.length ? h("h4", { class: "tool-sub" }, "Online (USDA og Open Food Facts)") : null,
+      rows.length ? h("ul", { class: "food-list" }, rows.map(item)) : null,
+      note ? h("p", { class: "muted-line small" }, note) : null,
     );
   };
   q.addEventListener("input", () => { clearTimeout(q._t); q._t = setTimeout(run, 200); });
-  show("Tjek fødevare", q, out, h("p", { class: "muted-line small" }, "Vurderer kun fri fruktose og sorbitol. Tal fra Frida, DTU Fødevareinstituttet."));
+  const keyIn = h("input", { type: "text", value: getUsdaKey(), placeholder: "Bruger USDA's demo-nøgle, hvis tom", autocomplete: "off", "aria-label": "USDA-nøgle" });
+  keyIn.addEventListener("change", () => { setUsdaKey(keyIn.value); api.toast("USDA-nøgle gemt på denne telefon"); });
+  show("Tjek fødevare", q, out,
+    h("details", { class: "online-set" }, h("summary", {}, "Online-søgning"),
+      h("p", { class: "muted-line small" }, "Søger også i USDA og Open Food Facts. Din egen gratis USDA-nøgle (fdc.nal.usda.gov) kan lægges her; den gemmes kun på denne telefon."), keyIn),
+    h("p", { class: "muted-line small" }, "Vurderer kun fri fruktose og sorbitol. Tal fra Frida, DTU Fødevareinstituttet, og online fra USDA og Open Food Facts."));
   loadFoods().then(run);
   setTimeout(() => q.focus(), 50);
 }
@@ -326,7 +348,7 @@ function foodView(f) {
   const kc = h("b", { class: "tool-total" });
   const refresh = () => {
     const grams = num(g.value) || 0;
-    vBox.replaceChildren(verdict(assessFood(f.n, api.own(), f, grams)));
+    vBox.replaceChildren(verdict(rowAssess(assessFood, f, api.own(), grams)));
     const x = fxGrams(f, grams);
     kc.textContent = x ? `fruktose ${fmtGrams(x.fru)} · glukose ${fmtGrams(x.glu)}${f.sor != null ? ` · sorbitol ${fmtGrams(x.sor)}` : ""}` : "";
   };
@@ -343,6 +365,11 @@ function foodView(f) {
     } }, "Brug i dagbogen"),
     h("h4", { class: "tool-sub" }, "Pr. 100 g"),
     h("dl", { class: "g-stats" }, facts),
+    h("p", { class: "muted-line small foot" }, srcNote(f)),
+    f.src ? (() => {
+      const b = h("button", { type: "button", onclick: () => { if (isSaved(f.n)) { unsaveFound(f.n); b.textContent = "☆ Gem i mine fund"; } else { saveFound(f); b.textContent = "★ Gemt i mine fund"; } } }, isSaved(f.n) ? "★ Gemt i mine fund" : "☆ Gem i mine fund");
+      return b;
+    })() : null,
     h("button", { type: "button", class: "link-btn", onclick: () => openLookup(f.n.split(",")[0]) }, "‹ Tilbage"),
   );
   refresh();
