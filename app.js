@@ -6,8 +6,8 @@
 // One extra item without a date holds the settings (own foods, quick drinks) as JSON.
 // Storage and sync are handled entirely by Home Assistant over its WebSocket API.
 
-import { PRESET_DRINKS } from "./presets.js?v=74";
-import { savedFoods } from "./online.js?v=74";
+import { PRESET_DRINKS } from "./presets.js?v=75";
+import { savedFoods } from "./online.js?v=75";
 import {
   getAuth,
   createConnection,
@@ -16,17 +16,17 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=74";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=74";
-import * as PB from "./pb.js?v=74";
-import { initTools } from "./tools.js?v=74";
-import { loadFoods } from "./foods.js?v=74";
-import { initWeek } from "./week.js?v=74";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=74";
+import { assessDay, patterns } from "./fructose.js?v=75";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=75";
+import * as PB from "./pb.js?v=75";
+import { initTools } from "./tools.js?v=75";
+import { loadFoods } from "./foods.js?v=75";
+import { initWeek } from "./week.js?v=75";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=75";
 import {
   MEALS, SEVERITIES, mealOf, sevName, isSymptom, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=74";
+} from "./diary.js?v=75";
 
 // ---------- local settings (per device) ----------
 const LS = {
