@@ -6,8 +6,8 @@
 // One extra item without a date holds the settings (own foods, quick drinks) as JSON.
 // Storage and sync are handled entirely by Home Assistant over its WebSocket API.
 
-import { PRESET_DRINKS } from "./presets.js?v=78";
-import { savedFoods, getUsdaKey, setUsdaKey } from "./online.js?v=78";
+import { PRESET_DRINKS } from "./presets.js?v=79";
+import { savedFoods, getUsdaKey, setUsdaKey } from "./online.js?v=79";
 import {
   getAuth,
   createConnection,
@@ -16,17 +16,17 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=78";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=78";
-import * as PB from "./pb.js?v=78";
-import { initTools } from "./tools.js?v=78";
-import { loadFoods, searchFoods } from "./foods.js?v=78";
-import { initWeek } from "./week.js?v=78";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=78";
+import { assessDay, patterns } from "./fructose.js?v=79";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=79";
+import * as PB from "./pb.js?v=79";
+import { initTools } from "./tools.js?v=79";
+import { loadFoods, searchFoods } from "./foods.js?v=79";
+import { initWeek } from "./week.js?v=79";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=79";
 import {
   MEALS, SEVERITIES, mealOf, sevName, isSymptom, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=78";
+} from "./diary.js?v=79";
 
 // ---------- local settings (per device) ----------
 const LS = {
@@ -535,20 +535,10 @@ function tileSet(k, value, sub) {
   $(`t-${k}`).textContent = value;
   $(`t-${k}-sub`).textContent = sub;
 }
-function renderStomachTile(list) {
-  const sym = list.filter((e) => e.meal === "mave").sort((a, b) => (a.time || "") < (b.time || "") ? -1 : 1);
-  const ul = $("stomach-list");
-  ul.replaceChildren(...sym.map((e) => { const li = document.createElement("li"); li.textContent = `${e.time ? e.time + " · " : ""}${sevName(e.sev)} – ${e.text}`; return li; }));
-  $("stomach-empty").hidden = sym.length > 0;
-  if (!sym.length) return tileSet("stomach", "–", "Intet noteret");
-  const order = ["god", "let", "middel", "kraftig"];
-  const worst = sym.reduce((w, e) => order.indexOf(e.sev) > order.indexOf(w) ? e.sev : w, "god");
-  tileSet("stomach", sevName(worst), `${sym.length} ${sym.length === 1 ? "notering" : "noteringer"}`);
-}
 function pulseView(g, acts) {
   const hrs = (acts || []).map((a) => a.hr).filter(Boolean);
   const avg = hrs.length ? Math.round(hrs.reduce((s, x) => s + x, 0) / hrs.length) : null;
-  return { pulse: g?.rhr != null ? `${g.rhr} bpm` : "–", pulseSub: g?.rhr != null ? `hvilepuls${avg ? ` · aktivitet Ø ${avg}` : ""}` : (avg ? `aktivitet Ø ${avg}` : "") };
+  return { pulse: g?.rhr != null ? `${g.rhr} bpm` : "–", pulseSub: avg ? `Aktivitet gns. ${avg} bpm` : "" };
 }
 function tileFx(level, text, sub) {
   $("tile-fx").dataset.level = level;
@@ -616,7 +606,6 @@ function render() {
     tileSet("burned", gv.burned, gv.burnedSub);
     if (gv.burnedHtml) $("t-burned-sub").innerHTML = gv.burnedHtml;
   } else if (garminReady) tileSet("burned", "…", "");
-  renderStomachTile(list);
   if (gv) tileSet("pulse", gv.pulse || "–", gv.pulseSub || "");
   else tileSet("pulse", "–", "");
   el.copyDay.hidden = !list.length;
