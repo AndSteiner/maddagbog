@@ -4,6 +4,7 @@ export const PRESET_DRINKS = [
   "Folk Kombucha Sour Cherry, flaske (240 ml)",
   "Folk Kombucha Sea Buckthorn, flaske (240 ml)",
   "Folk Kombucha Lion's Mane, flaske (240 ml)",
+  "Vitamin Well Awake, hindbær, flaske (500 ml)",
   "Vitamin Well Electrolytes, citron/lime, flaske (500 ml)",
   "Feral No 1, flaske (500 ml)",
   "Sapinca, shot (2 cl)",
