@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=86">
+  <link rel="stylesheet" href="style.css?v=87">
 </head>
 <body>
   <!-- Setup screen: shown until we have a working connection -->
@@ -191,6 +191,7 @@
 
       <div class="opt-row">
         <button type="button" class="opt" id="opt-time" aria-expanded="false"><span class="opt-ico">🕐</span><span id="opt-time-text">Nu</span></button>
+        <button type="button" class="opt" id="opt-size" aria-expanded="false" hidden><span class="opt-ico">🥤</span><span id="opt-size-text">Størrelse</span></button>
         <button type="button" class="opt" id="opt-kcal" aria-expanded="false" hidden><span class="opt-ico">🔥</span><span id="opt-kcal-text">kcal</span></button>
         <button type="button" class="opt" id="opt-note" aria-expanded="false"><span class="opt-ico">✎</span><span id="opt-note-text">Note</span></button>
       </div>
@@ -209,6 +210,20 @@
           <select id="t-h" aria-label="Time"></select>
           <span aria-hidden="true">:</span>
           <select id="t-m" aria-label="Minut"></select>
+        </div>
+      </div>
+
+      <div id="size-box" class="opt-box" hidden>
+        <div class="tchips" role="group" aria-label="Hurtig størrelse">
+          <button type="button" data-ml="250">250 ml</button>
+          <button type="button" data-ml="330">330 ml</button>
+          <button type="button" data-ml="440">440 ml</button>
+          <button type="button" data-ml="500">500 ml</button>
+          <button type="button" data-ml="1000">1 l</button>
+        </div>
+        <div class="tsel">
+          <span class="muted-line">Præcist:</span>
+          <span class="size-field"><input id="size" type="number" inputmode="decimal" min="0" step="1" placeholder="ml" aria-label="Størrelse i ml"><small>ml</small></span>
         </div>
       </div>
 
@@ -308,7 +323,7 @@
 
   <div id="toast" class="toast" hidden><span id="toast-msg"></span><button id="toast-undo" class="link-btn" hidden>Fortryd</button></div>
 
-  <p class="app-version" id="app-version">Version 2.7.5</p>
-  <script type="module" src="app.js?v=86"></script>
+  <p class="app-version" id="app-version">Version 2.8.0</p>
+  <script type="module" src="app.js?v=87"></script>
 </body>
 </html>
