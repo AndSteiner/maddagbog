@@ -6,8 +6,8 @@
 // One extra item without a date holds the settings (own foods, quick drinks) as JSON.
 // Storage and sync are handled entirely by Home Assistant over its WebSocket API.
 
-import { PRESET_DRINKS } from "./presets.js?v=86";
-import { savedFoods, getUsdaKey, setUsdaKey } from "./online.js?v=86";
+import { PRESET_DRINKS } from "./presets.js?v=87";
+import { savedFoods, getUsdaKey, setUsdaKey } from "./online.js?v=87";
 import {
   getAuth,
   createConnection,
@@ -16,17 +16,17 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=86";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=86";
-import * as PB from "./pb.js?v=86";
-import { initTools } from "./tools.js?v=86";
-import { loadFoods, searchFoods } from "./foods.js?v=86";
-import { initWeek } from "./week.js?v=86";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, sweatOverride, setSweatOverride, tempOf, fetchTemps, learnedCount, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=86";
+import { assessDay, patterns } from "./fructose.js?v=87";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=87";
+import * as PB from "./pb.js?v=87";
+import { initTools } from "./tools.js?v=87";
+import { loadFoods, searchFoods } from "./foods.js?v=87";
+import { initWeek } from "./week.js?v=87";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, sweatOverride, setSweatOverride, tempOf, fetchTemps, learnedCount, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=87";
 import {
   MEALS, SEVERITIES, mealOf, sevName, isSymptom, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=86";
+} from "./diary.js?v=87";
 
 // ---------- local settings (per device) ----------
 const LS = {
@@ -298,6 +298,8 @@ function renderMeals() {
   const isSymptom = meal === "mave";
   el.sevRow.hidden = !isSymptom;
   el.kcalRow.hidden = isSymptom;
+  $("opt-size").hidden = meal !== "drikke";
+  if (meal !== "drikke") toggleOpt("size", false);
   if (isSymptom) el.kcalPanel.hidden = true;
   el.sevs.replaceChildren(...SEVERITIES.map((s) => {
     const b = document.createElement("button");
@@ -321,6 +323,7 @@ function resetForm() {
   if (typeof hideSuggest === "function") hideSuggest();
   el.note.value = "";
   el.kcal.value = "";
+  $("size").value = "";
   el.kcalPanel.hidden = true;
   updateKcalHint();
   setTime(day === ymd(new Date()) ? nowHM() : "");
@@ -329,7 +332,7 @@ function resetForm() {
   $("quick").hidden = false;
   $("write-head").hidden = false;
   $("tool-row").hidden = false;
-  for (const k of ["time", "kcal", "note"]) toggleOpt(k, false);
+  for (const k of ["time", "size", "kcal", "note"]) toggleOpt(k, false);
   updateOpts();
 }
 
@@ -343,21 +346,29 @@ function startEdit(entry) {
   requestAnimationFrame(fitWhat);
   el.note.value = entry.note;
   el.kcal.value = entry.kcal ?? "";
+  $("size").value = "";
   updateKcalHint();
   el.save.textContent = "Gem ændring";
   $("composer-title").textContent = "Ret registrering";
   $("quick").hidden = true;
   $("write-head").hidden = true;
   $("tool-row").hidden = true;
-  for (const k of ["time", "kcal", "note"]) toggleOpt(k, false);
+  for (const k of ["time", "size", "kcal", "note"]) toggleOpt(k, false);
   updateOpts();
   openComposer();
 }
 
 el.form.addEventListener("submit", (e) => {
   e.preventDefault();
-  const text = el.what.value.trim();
+  let text = el.what.value.trim();
   if (!text) { el.what.focus(); return toast(meal === "mave" ? "Skriv hvordan maven har det" : "Skriv hvad du spiste"); }
+  // A typed drink size goes into the text as "(X ml)" and replaces a size already written there.
+  const sizeMl = meal === "drikke" ? parseMl($("size").value) : null;
+  if (sizeMl) {
+    const vol = "(?:\\d+\\s*x\\s*)?\\d+(?:[.,]\\d+)?\\s*(?:ml|cl|dl|l)\\b";
+    const stripped = text.replace(new RegExp(`[\\s,]*\\(?${vol}\\)?\\s*$`, "i"), "").trim();
+    text = volumeOf(stripped) > 0 ? stripped.replace(new RegExp(vol, "i"), `${sizeMl} ml`) : `${stripped} (${sizeMl} ml)`;
+  }
   const entry = { text, meal, time: el.time.value, note: el.note.value.trim(), date: editing ? editing.date : day };
   const kcal = parseFloat(String(el.kcal.value).replace(",", "."));
   entry.kcal = meal !== "mave" && kcal >= 0 ? Math.round(kcal) : null;
@@ -532,7 +543,7 @@ function toggleOpt(k, force) {
   btn.setAttribute("aria-expanded", String(open));
   if (open && k === "note") el.note.focus();
 }
-for (const k of ["time", "kcal", "note"]) $(`opt-${k}`).addEventListener("click", () => toggleOpt(k));
+for (const k of ["time", "size", "kcal", "note"]) $(`opt-${k}`).addEventListener("click", () => toggleOpt(k));
 function updateOpts() {
   const t = el.time.value;
   $("opt-time-text").textContent = !t ? "Uden tid" : (day === ymd(new Date()) && t === nowHM() ? "Nu" : t.replace(":", "."));
@@ -540,9 +551,13 @@ function updateOpts() {
   const est = !typed && meal !== "mave" ? kcalOf({ text: el.what.value, meal, kcal: null }) : null;
   $("opt-kcal-text").textContent = typed ? `${el.kcal.value} kcal` : est ? `ca. ${est.kcal} kcal` : "kcal";
   $("opt-kcal").hidden = true;
+  const sz = parseMl($("size").value);
+  $("opt-size-text").textContent = sz ? `${sz} ml` : "Størrelse";
   $("opt-note-text").textContent = el.note.value.trim() ? "Note ✓" : "Note";
 }
 el.note.addEventListener("input", updateOpts);
+$("size").addEventListener("input", updateOpts);
+for (const b of $("size-box").querySelectorAll("[data-ml]")) b.addEventListener("click", () => { $("size").value = b.dataset.ml; updateOpts(); });
 
 // ---------- overview tiles ----------
 function tileSet(k, value, sub) {
