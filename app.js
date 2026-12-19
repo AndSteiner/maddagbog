@@ -6,8 +6,8 @@
 // One extra item without a date holds the settings (own foods, quick drinks) as JSON.
 // Storage and sync are handled entirely by Home Assistant over its WebSocket API.
 
-import { PRESET_DRINKS } from "./presets.js?v=83";
-import { savedFoods, getUsdaKey, setUsdaKey } from "./online.js?v=83";
+import { PRESET_DRINKS } from "./presets.js?v=84";
+import { savedFoods, getUsdaKey, setUsdaKey } from "./online.js?v=84";
 import {
   getAuth,
   createConnection,
@@ -16,17 +16,17 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=83";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=83";
-import * as PB from "./pb.js?v=83";
-import { initTools } from "./tools.js?v=83";
-import { loadFoods, searchFoods } from "./foods.js?v=83";
-import { initWeek } from "./week.js?v=83";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, sweatOverride, setSweatOverride, tempOf, fetchTemps, learnedCount, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=83";
+import { assessDay, patterns } from "./fructose.js?v=84";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=84";
+import * as PB from "./pb.js?v=84";
+import { initTools } from "./tools.js?v=84";
+import { loadFoods, searchFoods } from "./foods.js?v=84";
+import { initWeek } from "./week.js?v=84";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, sweatOverride, setSweatOverride, tempOf, fetchTemps, learnedCount, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=84";
 import {
   MEALS, SEVERITIES, mealOf, sevName, isSymptom, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=83";
+} from "./diary.js?v=84";
 
 // ---------- local settings (per device) ----------
 const LS = {
@@ -449,7 +449,10 @@ async function addFoodSuggest(q) {
   add(rows.map((f) => ({ ...f, n: f.n })), "online");
 }
 // A tap within a moment of the list changing was aimed at the old list (the list reorders while typing), so it is ignored.
-var sugSig = "", sugChangedAt = 0;
+var sugSig = "", sugChangedAt = 0, sugPickedAt = 0;
+// The list disappears on pickup, so the click that follows the tap would land on whatever is underneath
+// (a quick-drink button, or the dialog backdrop which closes the form). Swallow it.
+window.addEventListener("click", (ev) => { if (Date.now() - sugPickedAt < 600) { ev.stopPropagation(); ev.preventDefault(); } }, true);
 function drawSuggest() {
   if (!sugList.length) return hideSuggest();
   const sig = sugList.map((s) => s.e.text).join("|");
@@ -465,7 +468,7 @@ function drawSuggest() {
     if (s.n > 1) bits.push(`${s.n}×`);
     m.textContent = bits.join(" · ");
     li.append(t, m);
-    li.addEventListener("pointerdown", (ev) => { ev.preventDefault(); if (Date.now() - sugChangedAt < 400) return; pickSuggest(i); });
+    li.addEventListener("pointerdown", (ev) => { ev.preventDefault(); if (Date.now() - sugChangedAt < 400) return; sugPickedAt = Date.now(); pickSuggest(i); });
     return li;
   }));
   sugBox.hidden = false;
