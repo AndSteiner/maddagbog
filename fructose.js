@@ -109,13 +109,16 @@ function ownRules(own = []) {
 // Returns { hits (middel/høj), small (dropped to lav by portion), safe (recognised OK words) }
 export function matchText(text, own = []) {
   // "glukosesirup i stedet for honning", "uden honning", "ikke æble": the food was not eaten.
-  const NEG = new RegExp(`(?:i stedet for|istedet for|i stedet af|erstatter|uden|ikke|ingen)\\s+(?:tilsat\\s+)?[${LETTER}-]+`, "gi");
+  // Up to two describing words may sit in between ("uden tørrede kirsebær", "ingen kendt fruktosekilde"), but never a connector.
+  const NEG = new RegExp(`(?:i stedet for|istedet for|i stedet af|erstatter|uden|ikke|ingen)\\s+(?:tilsat\\s+)?(?:(?!(?:og|eller|men|med|samt)(?![${LETTER}-]))[${LETTER}-]+\\s+){0,2}[${LETTER}-]+`, "gi");
+  // Amounts quoted in a note ("under 0,5 g fruktose", "ca. 9 g fruktose og 21 g glukose") are an estimate, not a source of fructose.
+  const AMOUNT = new RegExp(`(?:skøn:?\\s*)?(?:under|ca\\.?|omkring)?\\s*[\\d.,–-]+\\s*g\\s+(?:fri\\s+)?fruktose(?:\\s+og\\s+[\\d.,–-]+\\s*g\\s+glukose)?`, "gi");
   // "juice fra ½ lime" / "saft af citron" is citrus juice, not generic juice.
   const CITRUS = new RegExp(`(?:juice|saft)\\s+(?:fra|af|presset fra)\\s+(?:[½¼¾\\d/.,]+\\s+)?(?:(?:små|stor|store|en|et|hel|halv|halve)\\s+)*(lime|limes|citron|citroner|appelsin|appelsiner|grapefrugt|mandarin|clementin)`, "gi");
   // Colouring concentrate ("koncentrat fra æble/radise (farve)") and "fruktose … i balance med glukose" are not an excess.
   const COLOUR = new RegExp(`koncentrat\\s+(?:fra|af)\\s+[^.()]*\\((?:til\\s+)?farve[${LETTER}]*\\)`, "gi");
-  const BALANCED = /fruktose[^\n]{0,40}?(?<!ikke )(?<!ej )\bi balance\b[^\n.]*/gi;
-  let t = ` ${(text || "").toLowerCase().replace(COLOUR, " ").replace(BALANCED, " ").replace(NEG, " ").replace(CITRUS, (_, f) => f.replace(/(er|s)$/, "") + "juice")} `;
+  const BALANCED = /fruktose[^\n]{0,40}?(?<!ikke )(?<!ej )\bi balance\b[^\n.]*|\bi balance (?:mellem|med) (?:fri )?fruktose(?: og glukose)?/gi;
+  let t = ` ${(text || "").toLowerCase().replace(COLOUR, " ").replace(BALANCED, " ").replace(AMOUNT, " ").replace(NEG, " ").replace(CITRUS, (_, f) => f.replace(/(er|s)$/, "") + "juice")} `;
   const hits = [];
   const safe = [];
   // Own rules first. "ok" removes the word so built-in rules can't flag it.

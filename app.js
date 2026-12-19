@@ -6,8 +6,8 @@
 // One extra item without a date holds the settings (own foods, quick drinks) as JSON.
 // Storage and sync are handled entirely by Home Assistant over its WebSocket API.
 
-import { PRESET_DRINKS } from "./presets.js?v=87";
-import { savedFoods, getUsdaKey, setUsdaKey } from "./online.js?v=87";
+import { PRESET_DRINKS } from "./presets.js?v=88";
+import { savedFoods, getUsdaKey, setUsdaKey } from "./online.js?v=88";
 import {
   getAuth,
   createConnection,
@@ -16,17 +16,17 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=87";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=87";
-import * as PB from "./pb.js?v=87";
-import { initTools } from "./tools.js?v=87";
-import { loadFoods, searchFoods } from "./foods.js?v=87";
-import { initWeek } from "./week.js?v=87";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, sweatOverride, setSweatOverride, tempOf, fetchTemps, learnedCount, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=87";
+import { assessDay, patterns } from "./fructose.js?v=88";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=88";
+import * as PB from "./pb.js?v=88";
+import { initTools } from "./tools.js?v=88";
+import { loadFoods, searchFoods } from "./foods.js?v=88";
+import { initWeek } from "./week.js?v=88";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, sweatOverride, setSweatOverride, tempOf, fetchTemps, learnedCount, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=88";
 import {
   MEALS, SEVERITIES, mealOf, sevName, isSymptom, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=87";
+} from "./diary.js?v=88";
 
 // ---------- local settings (per device) ----------
 const LS = {
