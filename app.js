@@ -6,8 +6,8 @@
 // One extra item without a date holds the settings (own foods, quick drinks) as JSON.
 // Storage and sync are handled entirely by Home Assistant over its WebSocket API.
 
-import { PRESET_DRINKS } from "./presets.js?v=88";
-import { savedFoods, getUsdaKey, setUsdaKey } from "./online.js?v=88";
+import { PRESET_DRINKS } from "./presets.js?v=89";
+import { savedFoods, getUsdaKey, setUsdaKey } from "./online.js?v=89";
 import {
   getAuth,
   createConnection,
@@ -16,17 +16,17 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns } from "./fructose.js?v=88";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=88";
-import * as PB from "./pb.js?v=88";
-import { initTools } from "./tools.js?v=88";
-import { loadFoods, searchFoods } from "./foods.js?v=88";
-import { initWeek } from "./week.js?v=88";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, sweatOverride, setSweatOverride, tempOf, fetchTemps, learnedCount, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=88";
+import { assessDay, patterns, matchText } from "./fructose.js?v=89";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=89";
+import * as PB from "./pb.js?v=89";
+import { initTools } from "./tools.js?v=89";
+import { loadFoods, searchFoods } from "./foods.js?v=89";
+import { initWeek } from "./week.js?v=89";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, sweatOverride, setSweatOverride, tempOf, fetchTemps, learnedCount, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=89";
 import {
   MEALS, SEVERITIES, mealOf, sevName, isSymptom, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=88";
+} from "./diary.js?v=89";
 
 // ---------- local settings (per device) ----------
 const LS = {
@@ -1080,6 +1080,12 @@ function entryRow(e) {
     meta.append(n);
   }
   body.append(text, meta);
+  body.classList.add("tappable");
+  body.tabIndex = 0;
+  body.setAttribute("role", "button");
+  body.setAttribute("aria-label", `Vis info om ${e.text}`);
+  body.addEventListener("click", (ev) => { if (!ev.target.closest("a")) showInfo(e); });
+  body.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); showInfo(e); } });
   if (e.photoThumb) {
     const a = document.createElement("a");
     a.href = e.photoUrl; a.target = "_blank"; a.rel = "noopener";
@@ -1098,6 +1104,75 @@ function entryRow(e) {
   li.append(t, body, acts);
   return li;
 }
+
+
+// ---------- entry info: tap an entry to see what the app made of it ----------
+// Estimates written in the note ("Skøn: ca. 7 g fruktose og 7 g glukose").
+function fxNumbers(note) {
+  const m = String(note || "").match(/(under|ca\.?|omkring)?\s*([\d.,–-]+)\s*g\s+(?:fri\s+)?fruktose(?:\s+og\s+(?:ca\.?\s*)?([\d.,–-]+)\s*g\s+glukose)?/i);
+  if (!m) return {};
+  const pre = m[1] ? `${m[1].replace(/\.$/, "").toLowerCase() === "ca" ? "ca." : m[1].toLowerCase()} ` : "";
+  return { fru: `${pre}${m[2].replace(/[.,]$/, "")} g`, glu: m[3] ? `ca. ${m[3].replace(/[.,]$/, "")} g` : "" };
+}
+function showInfo(e) {
+  $("info-title").textContent = e.text;
+  const body = $("info-body");
+  const rows = document.createElement("dl");
+  rows.className = "info-rows";
+  const add = (k, v) => {
+    if (!v) return;
+    const d = document.createElement("div"), dt = document.createElement("dt"), dd = document.createElement("dd");
+    dt.textContent = k; dd.textContent = v;
+    d.append(dt, dd); rows.append(d);
+  };
+  const m = mealOf(e.meal);
+  add("Tid", `${cap(fLong.format(parseYmd(e.date)))}${e.time ? ` kl. ${e.time}` : ""}`);
+  add("Måltid", e.meal === "mave" ? `${m.name} · ${sevName(e.sev).toLowerCase()}` : m.name);
+  const vol = e.meal === "drikke" ? volumeOf(e.text) : 0;
+  add("Mængde", vol ? fmtMl(vol) : "");
+  const n = fxNumbers(e.note);
+  add("Fruktose (skøn)", n.fru);
+  add("Glukose (skøn)", n.glu);
+  add("Note", e.note);
+  const parts = [rows];
+
+  if (e.meal !== "mave") {
+    const r = matchText(`${e.text}\n${e.note || ""}`, own);
+    const h = document.createElement("h4");
+    h.textContent = "Fruktosevurdering";
+    parts.push(h);
+    if (!r.hits.length && !r.small.length) {
+      const p = document.createElement("p");
+      p.className = "muted-line";
+      p.textContent = "Ingen fruktosekilder fundet i teksten.";
+      parts.push(p);
+    }
+    for (const x of r.hits) parts.push(fxLine(x.level, x.factor, x.why + (x.portion ? ` (${x.portion})` : "")));
+    for (const x of r.small) parts.push(fxLine("lav", x.factor, `${cap(x.word)} i lille portion – går ofte fint.`));
+    if (r.safe.length) {
+      const p = document.createElement("p");
+      p.className = "fx-safe";
+      p.textContent = `Fruktose-venligt: ${r.safe.join(", ")}`;
+      parts.push(p);
+    }
+  }
+
+  const acts = document.createElement("div");
+  acts.className = "info-acts";
+  const ed = document.createElement("button");
+  ed.type = "button"; ed.textContent = "Ret";
+  ed.addEventListener("click", () => { $("info-dlg").close(); startEdit(e); });
+  const del = document.createElement("button");
+  del.type = "button"; del.textContent = "Slet";
+  del.addEventListener("click", () => { $("info-dlg").close(); removeEntry(e); });
+  acts.append(ed, del);
+  parts.push(acts);
+
+  body.replaceChildren(...parts);
+  if (!$("info-dlg").open) $("info-dlg").showModal();
+}
+$("info-close").addEventListener("click", () => $("info-dlg").close());
+$("info-dlg").addEventListener("click", (ev) => { if (ev.target === $("info-dlg")) $("info-dlg").close(); });
 
 // ---------- UI wiring ----------
 // The arrows in the header move a whole week (same weekday); swiping and the weekday strip move by day.
