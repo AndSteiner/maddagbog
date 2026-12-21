@@ -33,7 +33,7 @@ const RULES = [
   { w: ["avocado"], level: "middel", f: "Sorbitol", why: "Avocado har sorbitol – en skive går ofte, en halv eller mere kan give problemer." },
   { w: ["kokosvand"], level: "middel", f: "Sorbitol", why: "Kokosvand har sorbitol i større mængder." },
   // ---------- vegetables ----------
-  { w: ["asparges"], level: "høj", f: "Fri fruktose", why: "Asparges har overskud af fruktose." },
+  { w: ["asparges"], level: "lav", big: "høj", bigG: 100, bigN: 5, f: "Fri fruktose", why: "Asparges har overskud af fruktose, men først i en rigtig portion (ca. 100 g eller 5 stk. og op). Lidt i en salat eller på brød går ofte fint." },
   { w: ["sukkerært"], level: "høj", f: "Fri fruktose", why: "Sukkerærter har overskud af fruktose." },
   { w: ["majs", "corn"], not: ["majssirup", "cornflakes", "majsstivelse", "corn syrup"], unless: ["øl", "birra", "beer", "bier", "lager", "pilsner", "ale"], level: "middel", f: "Sorbitol", why: "Majs har sorbitol i større portioner." },
   // ---------- sweeteners ----------
@@ -153,11 +153,23 @@ function bigPortion(before, text, at) {
   return big === null ? PORTION_UP.test(before) : big;
 }
 
+// For foods flagged only in a real portion: grams written before the word ("120 g asparges"),
+// a count ("8 asparges") or words like "stor" / "masser af" decide.
+function bigAmount(r, before, text, at) {
+  const w = text.slice(Math.max(0, at - 24), at + 1).match(/(\d+(?:[.,]\d+)?)\s*(g|gram|kg)\b[^\d]*$/);
+  const a = text.slice(at, at + 40).match(/^\W?[^\s,()]+[\s,(:]*(\d+(?:[.,]\d+)?)\s*(g|gram|kg)\b/);
+  const g = w || a;
+  if (g) return parseFloat(g[1].replace(",", ".")) * (g[2] === "kg" ? 1000 : 1) >= r.bigG;
+  const n = before.match(new RegExp(`(\\d+)\\s+(?:[${LETTER}-]+\\s+)?$`));
+  if (n) return +n[1] >= (r.bigN || 5);
+  return new RegExp(`(?:^|[^${LETTER}])(meget|masser af|stor|stort|store|tallerken)\\s+(?:[${LETTER}-]+\\s+)?$`, "i").test(before);
+}
+
 function hitFrom(r, m, text) {
   const before = text.slice(Math.max(0, m.index - 30), m.index + m[1].length);
   let level = r.level, portion = "";
   if (!r.own && PORTION_DOWN.test(before)) { level = shift(level, -1); portion = "lille portion"; }
-  else if (!r.own && r.big && bigPortion(before, text, m.index)) { level = r.big; portion = "stort glas"; }
+  else if (!r.own && r.big && (r.bigG ? bigAmount(r, before, text, m.index) : bigPortion(before, text, m.index))) { level = r.big; portion = r.bigG ? "stor portion" : "stort glas"; }
   else if (!r.own && level === "middel" && PORTION_UP.test(before)) { level = "høj"; portion = "stor portion"; }
   return { word: m[2], level, factor: r.f, why: r.why, portion, own: !!r.own };
 }
