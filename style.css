@@ -445,3 +445,13 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 .online-set input { width: 100%; margin-top: 6px; }
 .sweat-edit { cursor: pointer; text-decoration: underline dotted; }
 .suggest { max-height: 45vh; overflow-y: auto; overscroll-behavior: contain; }
+
+/* Entry info */
+.tappable { cursor: pointer; }
+.info-rows { display: grid; gap: 8px; margin: 0 0 12px; }
+.info-rows > div { display: grid; grid-template-columns: 8.5em 1fr; gap: 8px; }
+.info-rows dt { color: var(--muted, #6b7280); font-size: .88rem; }
+.info-rows dd { margin: 0; overflow-wrap: anywhere; }
+.info-body h4 { margin: 12px 0 6px; }
+.info-acts { display: flex; gap: 8px; margin-top: 14px; }
+.info-acts button { flex: 1; min-height: 44px; }
