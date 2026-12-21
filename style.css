@@ -455,3 +455,7 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 .info-body h4 { margin: 12px 0 6px; }
 .info-acts { display: flex; gap: 8px; margin-top: 14px; }
 .info-acts button { flex: 1; min-height: 44px; }
+
+.tappable, .tappable * { -webkit-tap-highlight-color: transparent; }
+.tappable:focus, .tappable:focus-visible { outline: none; }
+.tappable { -webkit-touch-callout: none; }
