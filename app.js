@@ -6,8 +6,8 @@
 // One extra item without a date holds the settings (own foods, quick drinks) as JSON.
 // Storage and sync are handled entirely by Home Assistant over its WebSocket API.
 
-import { PRESET_DRINKS } from "./presets.js?v=89";
-import { savedFoods, getUsdaKey, setUsdaKey } from "./online.js?v=89";
+import { PRESET_DRINKS } from "./presets.js?v=90";
+import { savedFoods, getUsdaKey, setUsdaKey } from "./online.js?v=90";
 import {
   getAuth,
   createConnection,
@@ -16,17 +16,17 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns, matchText } from "./fructose.js?v=89";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=89";
-import * as PB from "./pb.js?v=89";
-import { initTools } from "./tools.js?v=89";
-import { loadFoods, searchFoods } from "./foods.js?v=89";
-import { initWeek } from "./week.js?v=89";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, sweatOverride, setSweatOverride, tempOf, fetchTemps, learnedCount, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=89";
+import { assessDay, patterns, matchText } from "./fructose.js?v=90";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=90";
+import * as PB from "./pb.js?v=90";
+import { initTools } from "./tools.js?v=90";
+import { loadFoods, searchFoods } from "./foods.js?v=90";
+import { initWeek } from "./week.js?v=90";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, sweatOverride, setSweatOverride, tempOf, fetchTemps, learnedCount, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=90";
 import {
   MEALS, SEVERITIES, mealOf, sevName, isSymptom, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=89";
+} from "./diary.js?v=90";
 
 // ---------- local settings (per device) ----------
 const LS = {
