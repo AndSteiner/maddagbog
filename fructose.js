@@ -43,7 +43,7 @@ const RULES = [
   { w: ["fruktose"], not: ["fruktosefri", "fruktose-glukose", "fruktosesirup", "fruktosemal"], level: "høj", f: "Fri fruktose", why: "Tilsat fruktose." },
   { w: ["sorbitol", "e420"], level: "høj", f: "Sorbitol", why: "Sorbitol hæmmer optagelsen af fruktose." },
   { w: ["mannitol", "e421", "xylitol", "e967", "maltitol", "e965", "isomalt", "e953"], level: "høj", f: "Polyoler", why: "Sukkeralkoholer virker som sorbitol." },
-  { w: ["sukkerfri", "tyggegummi", "pastil"], level: "middel", f: "Sorbitol", why: "Sukkerfri slik og tyggegummi er ofte sødet med sorbitol." },
+  { w: ["tyggegummi", "pastil", "sukkerfri slik", "sukkerfri bolsjer", "sukkerfri vingummi", "sukkerfri lakrids", "sukkerfri karamel"], level: "middel", f: "Sorbitol", why: "Sukkerfri slik og tyggegummi er ofte sødet med sorbitol." },
   // ---------- drinks ----------
   { w: ["dessertvin", "sødvin", "hedvin", "portvin"], level: "høj", f: "Fri fruktose", why: "Søde vine har overskud af fruktose." },
   { w: ["rom"], exact: true, level: "høj", f: "Fri fruktose", why: "Rom har overskud af fruktose." },
