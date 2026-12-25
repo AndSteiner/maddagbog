@@ -1,5 +1,5 @@
 // Makes Tjek work without net: the page and the food data are cached on first visit.
-const CACHE = "tjek-v35";
+const CACHE = "tjek-v36";
 const SHELL = ["./", "index.html", "app.js", "tjek.css", "manifest.webmanifest", "icon.svg", "icon-192.png",
   "../style.css", "../install.js", "../foods.js", "../fructose.js", "../extrafoods.js", "../online.js", "../foods.json"];
 

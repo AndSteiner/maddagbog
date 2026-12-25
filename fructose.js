@@ -39,7 +39,7 @@ const RULES = [
   // ---------- sweeteners ----------
   { w: ["honning"], not: ["honningmelon"], level: "høj", f: "Fri fruktose", why: "Honning består mest af fri fruktose." },
   { w: ["agave"], level: "høj", f: "Fri fruktose", why: "Agavesirup er meget fruktoserig." },
-  { w: ["glukose-fruktose", "fruktose-glukose", "fruktosesirup", "majssirup", "corn syrup", "isoglukose", "hfcs"], level: "høj", f: "Fri fruktose", why: "Fruktosesirup giver overskud af fruktose." },
+  { w: ["glukose-fruktose", "fruktose-glukose", "fruktosesirup", "glucose-fructose", "fructose-glucose", "fructosesirup", "glucosefructose", "majssirup", "corn syrup", "isoglukose", "hfcs"], level: "høj", f: "Fri fruktose", why: "Fruktosesirup giver overskud af fruktose." },
   { w: ["fruktose"], not: ["fruktosefri", "fruktose-glukose", "fruktosesirup", "fruktosemal", "fruktoseoverskud", "fruktosekilde", "fruktosebalance"], level: "høj", f: "Fri fruktose", why: "Tilsat fruktose." },
   { w: ["sorbitol", "e420"], level: "høj", f: "Sorbitol", why: "Sorbitol hæmmer optagelsen af fruktose." },
   { w: ["mannitol", "e421", "xylitol", "e967", "maltitol", "e965", "isomalt", "e953"], level: "høj", f: "Polyoler", why: "Sukkeralkoholer virker som sorbitol." },
