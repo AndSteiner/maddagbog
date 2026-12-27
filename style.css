@@ -459,3 +459,66 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 .tappable, .tappable * { -webkit-tap-highlight-color: transparent; }
 .tappable:focus, .tappable:focus-visible { outline: none; }
 .tappable { -webkit-touch-callout: none; }
+
+/* ================= Nyt udseende (body.ui-new) =================
+   Alt herunder gælder kun med body.ui-new. Slå "Nyt udseende" fra i Indstillinger for det klassiske. */
+.recent, .mave-extra, .bottomnav, .verdict { display: none; }
+.lbl { font-size: .72rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin: 10px 2px 6px; }
+.recent-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.rchip { min-height: 36px; padding: 6px 12px; border-radius: 999px; font-size: .88rem; }
+.rchip[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.pill { display: inline-flex; align-items: center; font-size: .72rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; margin: 3px 4px 0 0;
+  background: color-mix(in srgb, var(--amber) 24%, var(--surface)); color: var(--text); }
+.pill.hi { background: color-mix(in srgb, var(--accent) 22%, var(--surface)); }
+.pill.fructan { background: color-mix(in srgb, var(--purple) 20%, var(--surface)); }
+
+body.ui-new .screen { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
+body.ui-new #week-btn { display: none; }
+body.ui-new .week { margin-bottom: 8px; }
+body.ui-new .week button { height: 56px; }
+body.ui-new .week i { height: 6px; margin-top: 3px; }
+body.ui-new .week i span { width: 6px; height: 6px; background: var(--green); }
+body.ui-new .week i span.p { background: var(--purple); }
+body.ui-new .tile { border-radius: 16px; }
+
+body.ui-new .bottomnav { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; justify-content: center; gap: 0; padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--surface) 96%, transparent); border-top: 1px solid var(--line); }
+body.ui-new .bottomnav > button, body.ui-new .bottomnav > .nav-gap { flex: 1 1 0; max-width: 90px; }
+body.ui-new .bottomnav > button { display: flex; flex-direction: column; align-items: center; gap: 1px; border: 0; background: transparent; min-height: 52px; padding: 4px 0; font-size: .68rem; color: var(--muted); }
+body.ui-new .bottomnav > button span { font-size: 1.25rem; line-height: 1.2; }
+body.ui-new .bottomnav > button:first-child { color: var(--text); font-weight: 700; }
+body.ui-new .bottomnav > .nav-gap { max-width: 76px; }
+body.ui-new .fab { left: 50%; right: auto; transform: translateX(-50%); bottom: calc(26px + env(safe-area-inset-bottom)); width: 62px; height: 62px; padding: 0; justify-content: center; border-radius: 50%; z-index: 7; }
+body.ui-new .fab span { font-size: 2rem; }
+body.ui-new .fab .fab-text { display: none; }
+
+body.ui-new .timeline li { grid-template-columns: 42px minmax(0, 1fr) 14px; }
+body.ui-new .timeline li .acts { display: none; }
+body.ui-new .timeline li:not(.symptom) .meta { display: none; }
+body.ui-new .timeline li.grp-head { display: flex; align-items: center; gap: 8px; padding: 7px 14px; background: var(--surface-2); font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+body.ui-new .timeline li.grp-head:first-child { border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0; }
+body.ui-new .timeline li[hidden] { display: none; }
+.grp-name { display: inline-flex; align-items: center; gap: 6px; }
+.grp-name::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+.grp-sum { font-weight: 400; letter-spacing: 0; text-transform: none; }
+.grp-tog { margin-left: auto; font-size: .8rem; text-transform: none; letter-spacing: 0; }
+.lvl-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); margin-top: 7px; }
+.timeline li[data-lvl="middel"] .lvl-dot { background: var(--amber); }
+.timeline li[data-lvl="høj"] .lvl-dot { background: var(--accent); }
+
+body.ui-new .recent:not([hidden]) { display: block; }
+body.ui-new .mave-extra:not([hidden]) { display: block; }
+body.ui-new .verdict:not([hidden]) { display: block; margin: -2px 0 10px; padding: 9px 12px; border-radius: 12px; font-size: .9rem; font-weight: 600; }
+.verdict.ok { background: color-mix(in srgb, var(--green) 14%, var(--surface)); border: 1px solid color-mix(in srgb, var(--green) 35%, var(--line)); }
+.verdict.warn { background: color-mix(in srgb, var(--amber) 22%, var(--surface)); border: 1px solid color-mix(in srgb, var(--amber) 50%, var(--line)); }
+.wc-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.wc-row select { width: auto; flex: 1 1 150px; min-height: 36px; padding: 6px 10px; }
+.lookback { list-style: none; margin: 0 0 6px; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.lookback li { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--line); font-size: .9rem; flex-wrap: wrap; }
+.lookback li:first-child { border-top: 0; }
+.lookback time { font-weight: 600; color: var(--muted); font-size: .82rem; min-width: 38px; }
+.lookback .lb-text { flex: 1 1 140px; }
+.lookback .pill { margin: 0; }
+#recent-chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 6px; scrollbar-width: none; }
+#recent-chips::-webkit-scrollbar { display: none; }
+#recent-chips .rchip { flex: none; max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

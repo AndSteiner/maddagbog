@@ -6,8 +6,8 @@
 // One extra item without a date holds the settings (own foods, quick drinks) as JSON.
 // Storage and sync are handled entirely by Home Assistant over its WebSocket API.
 
-import { PRESET_DRINKS } from "./presets.js?v=94";
-import { savedFoods, getUsdaKey, setUsdaKey } from "./online.js?v=94";
+import { PRESET_DRINKS } from "./presets.js?v=95";
+import { savedFoods, searchSaved, getUsdaKey, setUsdaKey } from "./online.js?v=95";
 import {
   getAuth,
   createConnection,
@@ -16,17 +16,23 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns, matchText } from "./fructose.js?v=94";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=94";
-import * as PB from "./pb.js?v=94";
-import { initTools } from "./tools.js?v=94";
-import { loadFoods, searchFoods } from "./foods.js?v=94";
-import { initWeek } from "./week.js?v=94";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, sweatOverride, setSweatOverride, tempOf, fetchTemps, learnedCount, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=94";
+import { assessDay, patterns, matchText } from "./fructose.js?v=95";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=95";
+import * as PB from "./pb.js?v=95";
+import { initTools } from "./tools.js?v=95";
+import { loadFoods, searchFoods } from "./foods.js?v=95";
+import { initWeek } from "./week.js?v=95";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, sweatOverride, setSweatOverride, tempOf, fetchTemps, learnedCount, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=95";
 import {
   MEALS, SEVERITIES, mealOf, sevName, isSymptom, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=94";
+} from "./diary.js?v=95";
+
+// ---------- look: new design on top of the classic one; one switch in Indstillinger ----------
+// Classic is kept intact: the new look is only CSS and extra rows behind body.ui-new.
+const uiNew = () => localStorage.getItem("md.ui") !== "klassisk";
+const applyUi = () => document.body.classList.toggle("ui-new", uiNew());
+applyUi();
 
 // ---------- local settings (per device) ----------
 const LS = {
@@ -315,11 +321,14 @@ function renderMeals() {
   updateKcalHint();
   const on = el.meals.querySelector('[aria-pressed="true"]');
   if (on) el.meals.scrollLeft = Math.max(0, on.offsetLeft - el.meals.offsetLeft - (el.meals.clientWidth - on.offsetWidth) / 2);
+  updateVerdict();
+  renderMaveExtra();
 }
 
 function resetForm() {
   if (editing) { meal = guessMeal(); renderMeals(); }
   editing = null;
+  symSel = new Set(); symWc = null; $("sym-bristol").value = "";
   el.what.value = "";
   el.what.style.height = "";
   if (typeof hideSuggest === "function") hideSuggest();
@@ -363,6 +372,7 @@ function startEdit(entry) {
 el.form.addEventListener("submit", (e) => {
   e.preventDefault();
   let text = el.what.value.trim();
+  if (meal === "mave" && uiNew()) text = symExtraText(text);
   if (!text) { el.what.focus(); return toast(meal === "mave" ? "Skriv hvordan maven har det" : "Skriv hvad du spiste"); }
   // A typed drink size goes into the text as "(X ml)" and replaces a size already written there.
   const sizeMl = meal === "drikke" ? parseMl($("size").value) : null;
@@ -526,6 +536,8 @@ const composer = $("composer");
 // Editing: straight into the text.
 function openComposer() {
   if (!composer.open) composer.showModal();
+  renderRecent();
+  renderMaveExtra();
   // The meals are one sideways row: bring the chosen one into view.
   const on = el.meals.querySelector('[aria-pressed="true"]');
   if (on) el.meals.scrollLeft = Math.max(0, on.offsetLeft - el.meals.offsetLeft - 16);
@@ -534,6 +546,24 @@ function openComposer() {
 }
 function closeComposer() { if (composer.open) composer.close(); }
 $("fab").addEventListener("click", () => { resetForm(); openComposer(); });
+$("ui-new").checked = uiNew();
+$("ui-new").addEventListener("change", (e) => {
+  try { localStorage.setItem("md.ui", e.target.checked ? "ny" : "klassisk"); } catch {}
+  applyUi();
+  render();
+});
+$("bottomnav").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-nav]");
+  if (!b) return;
+  const k = b.dataset.nav;
+  if (k === "today") { goDay(ymd(new Date())); window.scrollTo({ top: 0, behavior: "smooth" }); }
+  else if (k === "patterns") {
+    if (openPanel !== "fructose") $("tile-fx").click();
+    const d = $("fx-patterns"); if (d) d.open = true;
+    $("fructose").scrollIntoView({ behavior: "smooth", block: "start" });
+  } else if (k === "week") $("week-btn").click();
+  else $("menu-btn").click();
+});
 composer.addEventListener("click", (e) => { if (e.target === composer) { closeComposer(); } }); // tap outside
 composer.addEventListener("close", () => { if (editing) resetForm(); });
 
@@ -608,7 +638,8 @@ function render() {
 
   // Week strip (Monday–Sunday around the selected day)
   const counts = {};
-  for (const e of entries) counts[e.date] = (counts[e.date] || 0) + 1;
+  const symDays = new Set();
+  for (const e of entries) { counts[e.date] = (counts[e.date] || 0) + 1; if (e.meal === "mave" && e.sev !== "god") symDays.add(e.date); }
   const monday = shiftDay(day, -((parseYmd(day).getDay() + 6) % 7));
   el.week.replaceChildren(...Array.from({ length: 7 }, (_, i) => {
     const s = shiftDay(monday, i), d = parseYmd(s), n = counts[s] || 0;
@@ -620,7 +651,8 @@ function render() {
     const wd = document.createElement("small"); wd.textContent = fWd.format(d).replace(".", "");
     const num = document.createElement("b"); num.textContent = d.getDate();
     const dots = document.createElement("i");
-    for (let k = 0; k < Math.min(n, 4); k++) dots.append(document.createElement("span"));
+    for (let k = 0; k < Math.min(n, uiNew() ? 1 : 4); k++) dots.append(document.createElement("span"));
+    if (uiNew() && symDays.has(s) && dots.firstChild) dots.firstChild.className = "p";
     b.append(wd, num, dots);
     b.dataset.day = s;
     b.addEventListener("click", () => goDay(s));
@@ -641,7 +673,9 @@ function render() {
   else tileSet("pulse", "–", "");
   el.copyDay.hidden = !list.length;
   el.empty.hidden = list.length > 0;
-  el.entries.replaceChildren(...list.map(entryRow));
+  el.entries.replaceChildren(...(uiNew() ? groupedRows(list) : list.map(entryRow)));
+  // New look: Garmin tiles only when Garmin is connected
+  $("tile-burned").hidden = $("tile-pulse").hidden = uiNew() && !garminReady;
   renderFructose(list);
   renderQuick();
   renderFluid();
@@ -1053,6 +1087,175 @@ function iconButton(kind, label, onClick) {
   b.title = label;
   b.addEventListener("click", onClick);
   return b;
+}
+
+// ---------- new look: grouped day list, flags, recent, live verdict, stomach details ----------
+const FRUCTAN = /(?:^|[^a-zæøå])(hvidløg|forårsløg|rødløg|løg|porre|hvidkål|rødkål|spidskål|grønkål|blomkål|kål|linser|linse|bønner|artiskok|asparges)/i;
+const GROUP_ORDER = ["morgen", "frokost", "aften", "snack", "drikke", "mave"];
+let drinksOpen = false;
+
+// What a text means for the stomach: worst fructose/sorbitol level plus a short label, and fructan words (onion, cabbage …).
+function flagsOf(e) {
+  const r = matchText(`${e.text} ${e.note || ""}`, own);
+  const rank = { høj: 2, middel: 1 };
+  const worst = r.hits.reduce((m, h) => Math.max(m, rank[h.level] || 0), 0);
+  const first = r.hits[0];
+  const fr = e.text.match(FRUCTAN);
+  return { lvl: worst === 2 ? "høj" : worst === 1 ? "middel" : "ok", label: first ? (first.factor || first.word) : "", fructan: fr ? fr[1].toLowerCase() : "" };
+}
+
+function pill(text, cls = "") {
+  const s = document.createElement("span");
+  s.className = `pill ${cls}`.trim();
+  s.textContent = text;
+  return s;
+}
+
+function groupedRows(list) {
+  const out = [];
+  const by = (k) => list.filter((e) => (GROUP_ORDER.includes(e.meal) ? e.meal : "snack") === k);
+  for (const k of GROUP_ORDER) {
+    const g = by(k);
+    if (!g.length) continue;
+    const m = mealOf(k);
+    const head = document.createElement("li");
+    head.className = "grp-head";
+    const name = document.createElement("span");
+    name.className = "grp-name";
+    name.style.setProperty("--c", m.color);
+    name.textContent = k === "mave" ? "Mave" : m.name;
+    head.append(name);
+    if (k === "drikke") {
+      const ml = g.reduce((s, e) => s + volumeOf(e.text), 0);
+      const sum = document.createElement("span");
+      sum.className = "grp-sum";
+      sum.textContent = `${g.length} stk.${ml ? ` · ${ml >= 1000 ? `${(ml / 1000).toFixed(1).replace(".", ",")} L` : `${ml} ml`}` : ""}`;
+      const tog = document.createElement("button");
+      tog.type = "button";
+      tog.className = "link-btn grp-tog";
+      tog.textContent = drinksOpen ? "Skjul ▴" : "Vis alle ▾";
+      tog.addEventListener("click", () => { drinksOpen = !drinksOpen; render(); });
+      head.append(sum, tog);
+    }
+    out.push(head);
+    for (const e of g) {
+      const li = entryRow(e);
+      if (k !== "mave") {
+        const f = flagsOf(e);
+        li.dataset.lvl = f.lvl;
+        const body = li.querySelector(".body");
+        if (f.lvl !== "ok") body.append(pill(f.label, f.lvl === "høj" ? "hi" : "mid"));
+        if (f.fructan) body.append(pill(f.fructan, "fructan"));
+        if (f.lvl !== "ok") li.classList.add("flag");
+        const dot = document.createElement("i");
+        dot.className = "lvl-dot";
+        li.insertBefore(dot, li.querySelector(".acts"));
+        if (k === "drikke" && !drinksOpen && f.lvl === "ok" && !f.fructan) li.hidden = true;
+      }
+      out.push(li);
+    }
+  }
+  return out;
+}
+
+// One-tap "recent": the last different things you logged (not stomach entries).
+function renderRecent() {
+  const box = $("recent");
+  const seen = new Set();
+  const items = [];
+  for (const e of [...entries].sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`))) {
+    if (e.meal === "mave" || !e.text) continue;
+    const k = norm(e.text);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    items.push(e);
+    if (items.length >= 10) break;
+  }
+  box.hidden = !uiNew() || !!editing || !items.length;
+  $("recent-chips").replaceChildren(...items.map((e) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "rchip";
+    b.textContent = e.text.length > 30 ? `${e.text.slice(0, 29)}…` : e.text;
+    b.title = e.text;
+    b.addEventListener("click", () => recentAdd(e));
+    return b;
+  }));
+}
+async function recentAdd(src) {
+  const before = new Set(entries.map((x) => x.uid));
+  const date = day;
+  const entry = { text: src.text, meal: src.meal, time: date === ymd(new Date()) ? nowHM() : "", note: src.note || "", date, kcal: src.kcal ?? null };
+  setTimeout(closeComposer, 180);
+  try {
+    await saveNew(entry);
+    toast(`${src.text} +1`, () => {
+      const added = entries.find((x) => !before.has(x.uid) && x.date === date && norm(x.text) === norm(src.text));
+      if (added) removeEntry(added); else toast("Kunne ikke fortryde – slet den i listen");
+    });
+  } catch (err) { fail(err); }
+}
+
+// Live verdict while typing, from the same rules as the rest of the app.
+function updateVerdict() {
+  const v = $("verdict");
+  const text = el.what.value.trim();
+  if (!uiNew() || meal === "mave" || text.length < 3) { v.hidden = true; return; }
+  const r = matchText(`${text} ${el.note.value}`, own);
+  v.hidden = false;
+  if (r.hits.length) {
+    v.className = "verdict warn";
+    const words = r.hits.map((h) => `${h.word}${h.factor ? ` (${h.factor.toLowerCase()})` : ""}`).join(", ");
+    v.textContent = `⚠ ${words}`;
+  } else {
+    v.className = "verdict ok";
+    v.textContent = "✓ Ingen kendte fruktosekilder i teksten";
+  }
+}
+el.what.addEventListener("input", updateVerdict);
+el.note.addEventListener("input", updateVerdict);
+
+// Stomach entries: what you feel, toilet visits and what you ate the last 24 hours.
+const SYM_TYPES = ["Smerte", "Luft", "Løs mave", "Hård mave", "Kvalme", "Hovedpine"];
+let symSel = new Set();
+let symWc = null;
+function renderMaveExtra() {
+  const box = $("mave-extra");
+  box.hidden = !(uiNew() && meal === "mave");
+  if (box.hidden) return;
+  const chip = (label, on, fn) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "rchip"; b.textContent = label;
+    b.setAttribute("aria-pressed", String(on));
+    b.addEventListener("click", fn);
+    return b;
+  };
+  $("sym-types").replaceChildren(...SYM_TYPES.map((t) => chip(t, symSel.has(t), () => { symSel.has(t) ? symSel.delete(t) : symSel.add(t); renderMaveExtra(); })));
+  $("sym-wc").replaceChildren(...[0, 1, 2, 3].map((n) => chip(n === 3 ? "3+" : String(n), symWc === n, () => { symWc = symWc === n ? null : n; renderMaveExtra(); })));
+  const ref = new Date(`${day}T${el.time.value || nowHM()}:00`).getTime();
+  const rows = entries
+    .filter((e) => e.meal !== "mave")
+    .map((e) => ({ e, ts: new Date(`${e.date}T${e.time || "12:00"}:00`).getTime() }))
+    .filter((x) => x.ts <= ref && ref - x.ts <= 24 * 3600 * 1000)
+    .sort((a, b) => b.ts - a.ts)
+    .slice(0, 8);
+  $("lookback").replaceChildren(...(rows.length ? rows : []).map(({ e }) => {
+    const li = document.createElement("li");
+    const t = document.createElement("time"); t.textContent = e.time || "–";
+    const w = document.createElement("span"); w.className = "lb-text"; w.textContent = e.text;
+    li.append(t, w);
+    const f = flagsOf(e);
+    if (f.lvl !== "ok") li.append(pill(f.label, f.lvl === "høj" ? "hi" : "mid"));
+    if (f.fructan) li.append(pill(f.fructan, "fructan"));
+    return li;
+  }));
+  if (!rows.length) { const li = document.createElement("li"); li.className = "muted-line"; li.textContent = "Intet registreret det seneste døgn."; $("lookback").append(li); }
+}
+function symExtraText(text) {
+  const types = [...symSel].map((t) => t.toLowerCase()).join(", ");
+  const wc = symWc === null ? "" : `${symWc === 3 ? "3+" : symWc} toiletbesøg`;
+  const br = $("sym-bristol").value ? `Bristol ${$("sym-bristol").value}` : "";
+  return [text || (types ? types.charAt(0).toUpperCase() + types.slice(1) : ""), text && types ? types : "", wc, br].filter(Boolean).join(" · ");
 }
 
 function entryRow(e) {
