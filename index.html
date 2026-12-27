@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=94">
+  <link rel="stylesheet" href="style.css?v=95">
 </head>
 <body>
   <!-- Setup screen: shown until we have a working connection -->
@@ -140,7 +140,14 @@
       <p id="empty" class="empty" hidden>Intet noteret endnu. Tryk på <b>＋ Tilføj</b>.</p>
     </section>
 
-    <button type="button" id="fab" class="fab"><span aria-hidden="true">＋</span> Tilføj</button>
+    <button type="button" id="fab" class="fab"><span aria-hidden="true">＋</span> <span class="fab-text">Tilføj</span></button>
+    <nav id="bottomnav" class="bottomnav" aria-label="Hovedmenu">
+      <button type="button" data-nav="today"><span aria-hidden="true">▤</span>I dag</button>
+      <button type="button" data-nav="patterns"><span aria-hidden="true">◔</span>Mønstre</button>
+      <span class="nav-gap" aria-hidden="true"></span>
+      <button type="button" data-nav="week"><span aria-hidden="true">▦</span>Uge</button>
+      <button type="button" data-nav="more"><span aria-hidden="true">⚙</span>Mere</button>
+    </nav>
   </section>
 
   <!-- Add / edit: bottom sheet -->
@@ -168,6 +175,10 @@
           <button type="submit" class="primary">Tilføj</button>
         </form>
       </section>
+    <section id="recent" class="recent" aria-label="Seneste" hidden>
+      <p class="lbl">Seneste – ét tryk</p>
+      <div id="recent-chips" class="recent-chips"></div>
+    </section>
     <form id="entry-form" autocomplete="off">
       <div id="tool-row" class="tool-row">
         <button type="button" data-tool="scan"><span aria-hidden="true">📷</span> Scan</button>
@@ -182,11 +193,33 @@
         <textarea id="what" rows="1" placeholder="Hvad spiste eller drak du?" aria-autocomplete="list" aria-controls="suggest"></textarea>
         <ul id="suggest" class="suggest" role="listbox" aria-label="Tidligere registreringer" hidden></ul>
       </div>
+      <div id="verdict" class="verdict" aria-live="polite" hidden></div>
 
       <div id="meals" class="chips scroll-row" role="group" aria-label="Måltid"></div>
       <div id="sev-row" class="sev-row" hidden>
         <span class="muted-line">Hvordan?</span>
         <div id="sevs" class="seg" role="group" aria-label="Hvordan har maven det"></div>
+      </div>
+
+      <div id="mave-extra" class="mave-extra" hidden>
+        <p class="lbl">Hvad mærker du?</p>
+        <div id="sym-types" class="recent-chips"></div>
+        <p class="lbl">Toiletbesøg</p>
+        <div class="wc-row">
+          <div id="sym-wc" class="recent-chips"></div>
+          <select id="sym-bristol" aria-label="Bristol-skala for afføring">
+            <option value="">Bristol: –</option>
+            <option value="1">Bristol 1 · hårde klumper</option>
+            <option value="2">Bristol 2 · klumpet</option>
+            <option value="3">Bristol 3 · med revner</option>
+            <option value="4">Bristol 4 · normal</option>
+            <option value="5">Bristol 5 · bløde klatter</option>
+            <option value="6">Bristol 6 · grødet</option>
+            <option value="7">Bristol 7 · vandet</option>
+          </select>
+        </div>
+        <p class="lbl">Seneste døgn – hvad kan det være?</p>
+        <ul id="lookback" class="lookback"></ul>
       </div>
 
       <div class="opt-row">
@@ -286,6 +319,9 @@
     <h2>Indstillinger</h2>
     <p class="muted small" id="connected-to"></p>
 
+    <h3 class="sub-head">Udseende</h3>
+    <label class="toggle-row" for="ui-new"><input type="checkbox" id="ui-new"><span>Nyt udseende. Slå fra for at gå tilbage til det klassiske.</span></label>
+
     <h3 class="sub-head">Database</h3>
     <p class="muted small" id="db-status"></p>
     <form id="pb-form" class="pb-form" autocomplete="on">
@@ -332,7 +368,7 @@
 
   <div id="toast" class="toast" hidden><span id="toast-msg"></span><button id="toast-undo" class="link-btn" hidden>Fortryd</button></div>
 
-  <p class="app-version" id="app-version">Version 2.9.5</p>
-  <script type="module" src="app.js?v=94"></script>
+  <p class="app-version" id="app-version">Version 3.0.0</p>
+  <script type="module" src="app.js?v=95"></script>
 </body>
 </html>

@@ -80,3 +80,10 @@ for login and the connection. Each diary entry is one to-do item:
 
 Because the entries are ordinary to-do items, you can also see them in Home Assistant's
 To-do panel. Login tokens are stored only in the browser on each device.
+
+## Nyt udseende og vej tilbage (3.0.0)
+
+Det nye udseende (grupperet dagbog, bundlinje, "Seneste", liveblik på tekst og udvidet Mave-visning) ligger oven på det klassiske og er kun aktivt med `body.ui-new`.
+
+- **Hurtigt tilbage:** Indstillinger → Udseende → slå "Nyt udseende" fra. Det gælder pr. enhed.
+- **Helt tilbage:** branchen `klassisk-2.9.5` peger på den sidste version før ændringen (2.9.5). `git revert` af ændringen, eller sæt GitHub Pages til den branch.
