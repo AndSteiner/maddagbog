@@ -6,8 +6,8 @@
 // One extra item without a date holds the settings (own foods, quick drinks) as JSON.
 // Storage and sync are handled entirely by Home Assistant over its WebSocket API.
 
-import { PRESET_DRINKS } from "./presets.js?v=96";
-import { savedFoods, searchSaved, getUsdaKey, setUsdaKey } from "./online.js?v=96";
+import { PRESET_DRINKS } from "./presets.js?v=97";
+import { savedFoods, searchSaved, getUsdaKey, setUsdaKey } from "./online.js?v=97";
 import {
   getAuth,
   createConnection,
@@ -16,17 +16,17 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns, matchText } from "./fructose.js?v=96";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=96";
-import * as PB from "./pb.js?v=96";
-import { initTools } from "./tools.js?v=96";
-import { loadFoods, searchFoods } from "./foods.js?v=96";
-import { initWeek } from "./week.js?v=96";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, sweatOverride, setSweatOverride, tempOf, fetchTemps, learnedCount, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=96";
+import { assessDay, patterns, matchText } from "./fructose.js?v=97";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=97";
+import * as PB from "./pb.js?v=97";
+import { initTools } from "./tools.js?v=97";
+import { loadFoods, searchFoods } from "./foods.js?v=97";
+import { initWeek } from "./week.js?v=97";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, sweatOverride, setSweatOverride, tempOf, fetchTemps, learnedCount, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=97";
 import {
   MEALS, SEVERITIES, mealOf, sevName, isSymptom, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=96";
+} from "./diary.js?v=97";
 
 // ---------- look: new design on top of the classic one; one switch in Indstillinger ----------
 // Classic is kept intact: the new look is only CSS and extra rows behind body.ui-new.
