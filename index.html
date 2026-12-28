@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=98">
+  <link rel="stylesheet" href="style.css?v=99">
 </head>
 <body>
   <!-- Setup screen: shown until we have a working connection -->
@@ -156,6 +156,7 @@
       <h2 id="composer-title">Ny registrering</h2>
       <button type="button" id="cancel-edit" class="icon-btn" aria-label="Luk">✕</button>
     </div>
+    <div id="c-scroll" class="c-scroll">
       <section class="quick" id="quick" aria-label="Drik med ét tryk">
         <div class="row-head">
           <h2>Drik</h2>
@@ -176,10 +177,9 @@
         </form>
       </section>
     <section id="recent" class="recent" aria-label="Seneste" hidden>
-      <p class="lbl">Seneste – ét tryk</p>
+      <p class="lbl">Forslag – ét tryk</p>
       <div id="recent-chips" class="recent-chips"></div>
     </section>
-    <form id="entry-form" autocomplete="off">
       <div id="tool-row" class="tool-row">
         <button type="button" data-tool="scan"><span aria-hidden="true">📷</span> Scan</button>
         <button type="button" data-tool="recipe"><span aria-hidden="true">🍲</span> Opskrift</button>
@@ -188,19 +188,6 @@
         <input type="file" id="photo-in" accept="image/*" capture="environment" hidden>
       </div>
       <p id="write-head" class="write-head">Eller skriv selv</p>
-      <label for="what" class="sr-only">Hvad spiste eller drak du?</label>
-      <div class="what-wrap">
-        <textarea id="what" rows="1" placeholder="Hvad spiste eller drak du?" aria-autocomplete="list" aria-controls="suggest"></textarea>
-        <ul id="suggest" class="suggest" role="listbox" aria-label="Tidligere registreringer" hidden></ul>
-      </div>
-      <div id="verdict" class="verdict" aria-live="polite" hidden></div>
-
-      <div id="meals" class="chips scroll-row" role="group" aria-label="Måltid"></div>
-      <div id="sev-row" class="sev-row" hidden>
-        <span class="muted-line">Hvordan?</span>
-        <div id="sevs" class="seg" role="group" aria-label="Hvordan har maven det"></div>
-      </div>
-
       <div id="mave-extra" class="mave-extra" hidden>
         <p class="lbl">Hvad mærker du?</p>
         <div id="sym-types" class="recent-chips"></div>
@@ -220,6 +207,21 @@
         </div>
         <p class="lbl">Seneste døgn – hvad kan det være?</p>
         <ul id="lookback" class="lookback"></ul>
+      </div>
+
+    </div>
+    <form id="entry-form" autocomplete="off">
+      <label for="what" class="sr-only">Hvad spiste eller drak du?</label>
+      <div class="what-wrap">
+        <textarea id="what" rows="1" enterkeyhint="done" placeholder="Hvad spiste eller drak du?" aria-autocomplete="list" aria-controls="suggest"></textarea>
+        <ul id="suggest" class="suggest" role="listbox" aria-label="Tidligere registreringer" hidden></ul>
+      </div>
+      <div id="verdict" class="verdict" aria-live="polite" hidden></div>
+
+      <div id="meals" class="chips scroll-row" role="group" aria-label="Måltid"></div>
+      <div id="sev-row" class="sev-row" hidden>
+        <span class="muted-line">Hvordan?</span>
+        <div id="sevs" class="seg" role="group" aria-label="Hvordan har maven det"></div>
       </div>
 
       <div class="opt-row">
@@ -368,7 +370,7 @@
 
   <div id="toast" class="toast" hidden><span id="toast-msg"></span><button id="toast-undo" class="link-btn" hidden>Fortryd</button></div>
 
-  <p class="app-version" id="app-version">Version 3.0.3</p>
-  <script type="module" src="app.js?v=98"></script>
+  <p class="app-version" id="app-version">Version 3.1.0</p>
+  <script type="module" src="app.js?v=99"></script>
 </body>
 </html>

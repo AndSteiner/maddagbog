@@ -6,8 +6,8 @@
 // One extra item without a date holds the settings (own foods, quick drinks) as JSON.
 // Storage and sync are handled entirely by Home Assistant over its WebSocket API.
 
-import { PRESET_DRINKS } from "./presets.js?v=98";
-import { savedFoods, searchSaved, getUsdaKey, setUsdaKey } from "./online.js?v=98";
+import { PRESET_DRINKS } from "./presets.js?v=99";
+import { savedFoods, searchSaved, getUsdaKey, setUsdaKey } from "./online.js?v=99";
 import {
   getAuth,
   createConnection,
@@ -16,17 +16,17 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns, matchText } from "./fructose.js?v=98";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=98";
-import * as PB from "./pb.js?v=98";
-import { initTools } from "./tools.js?v=98";
-import { loadFoods, searchFoods } from "./foods.js?v=98";
-import { initWeek } from "./week.js?v=98";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, sweatOverride, setSweatOverride, tempOf, fetchTemps, learnedCount, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=98";
+import { assessDay, patterns, matchText } from "./fructose.js?v=99";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=99";
+import * as PB from "./pb.js?v=99";
+import { initTools } from "./tools.js?v=99";
+import { loadFoods, searchFoods } from "./foods.js?v=99";
+import { initWeek } from "./week.js?v=99";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, sweatOverride, setSweatOverride, tempOf, fetchTemps, learnedCount, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=99";
 import {
   MEALS, SEVERITIES, mealOf, sevName, isSymptom, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=98";
+} from "./diary.js?v=99";
 
 // ---------- look: new design on top of the classic one; one switch in Indstillinger ----------
 // Classic is kept intact: the new look is only CSS and extra rows behind body.ui-new.
@@ -291,6 +291,7 @@ document.querySelector(".tchips").addEventListener("click", (e) => {
 });
 
 // ---------- form ----------
+var mealManual = false, autoSize = false; // var: renderMeals/resetForm may run before these lines
 function renderMeals() {
   el.meals.replaceChildren(...MEALS.map((m) => {
     const b = document.createElement("button");
@@ -299,7 +300,7 @@ function renderMeals() {
     b.style.setProperty("--c", m.color);
     b.textContent = m.name;
     b.setAttribute("aria-pressed", String(m.key === meal));
-    b.addEventListener("click", () => { meal = m.key; renderMeals(); });
+    b.addEventListener("click", () => { meal = m.key; mealManual = true; renderMeals(); if (uiNew()) updateSuggest(); });
     return b;
   }));
   const isSymptom = meal === "mave";
@@ -324,11 +325,14 @@ function renderMeals() {
   if (on) el.meals.scrollLeft = Math.max(0, on.offsetLeft - el.meals.offsetLeft - (el.meals.clientWidth - on.offsetWidth) / 2);
   updateVerdict();
   renderMaveExtra();
+  if (typeof updateOpts === "function") updateOpts();
 }
 
 function resetForm() {
   if (editing) { meal = guessMeal(); renderMeals(); }
   editing = null;
+  mealManual = false; autoSize = false;
+  document.getElementById("composer")?.classList.remove("is-edit");
   symSel = new Set(); symWc = null; $("sym-bristol").value = "";
   el.what.value = "";
   el.what.style.height = "";
@@ -346,6 +350,7 @@ function resetForm() {
   $("tool-row").hidden = false;
   for (const k of ["time", "size", "kcal", "note"]) toggleOpt(k, false);
   updateOpts();
+  updateVerdict();
 }
 
 function startEdit(entry) {
@@ -361,6 +366,7 @@ function startEdit(entry) {
   $("size").value = "";
   updateKcalHint();
   el.save.textContent = "Gem ændring";
+  document.getElementById("composer").classList.add("is-edit");
   $("composer-title").textContent = "Ret registrering";
   $("quick").hidden = true;
   $("write-head").hidden = true;
@@ -406,6 +412,8 @@ el.what.addEventListener("input", fitWhat);
 el.kcal.addEventListener("input", updateKcalHint);
 el.what.addEventListener("keydown", (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key === "Enter") el.form.requestSubmit();
+  // New look: Enter saves (Shift+Enter makes a line break), unless a suggestion is highlighted.
+  else if (e.key === "Enter" && !e.shiftKey && !e.isComposing && uiNew() && !(sugActive >= 0)) { e.preventDefault(); el.form.requestSubmit(); }
 });
 el.cancelEdit.addEventListener("click", () => { closeComposer(); resetForm(); });
 // ---------- autocomplete from earlier entries ----------
@@ -436,7 +444,7 @@ function updateSuggest() {
   const q = sugKey(el.what.value);
   sugActive = -1;
   setTyping(q.length > 0);
-  if (q.length < 2 || editing) return hideSuggest();
+  if (q.length < 2 || editing) { hideSuggest(); autoFill(); return; }
   const words = q.split(" ");
   const scored = [];
   for (const s of sugIndex()) {
@@ -448,9 +456,50 @@ function updateSuggest() {
     scored.push([prefix, s.n, s.at, s]);
   }
   scored.sort((a, b) => b[0] - a[0] || b[1] - a[1] || (b[2] > a[2] ? 1 : -1));
-  sugList = scored.slice(0, 5).map((x) => x[3]);
+  sugList = scored.slice(0, 6).map((x) => x[3]);
+  if (autoFill()) return updateSuggest();
   drawSuggest();
   if (meal !== "mave" && q.length >= 2) addFoodSuggest(q);
+}
+// Smart fill while typing: pick the meal (earlier entry with the same name, else key words, else the clock)
+// and, for drinks, the size you had last time. Returns true when the meal switched between stomach and food,
+// because the suggestion list is built per kind.
+const wordRx = (list) => new RegExp(`(?<![\\p{L}])(?:${list.join("|")})(?![\\p{L}])`, "iu");
+const DRINK_RX = wordRx(["øl", "ol", "cola", "coca", "pepsi", "fanta", "sprite", "kaffe", "latte", "cappuccino", "espresso", "te", "vand", "danskvand", "juice", "saft", "vin", "cider", "sodavand", "smoothie", "kombucha", "mælk", "tonic", "shake", "ipa", "lager", "ale", "bock", "stout", "beer", "wine", "water", "coffee", "tea", "kakao", "cacao", "lemonade", "limonade", "energidrik"]);
+const VOL_RX = /\d\s*(?:ml|cl|dl|l)\b/i;
+const MAVE_RX = wordRx(["ondt", "smerte", "smerter", "mave", "maven", "oppustet", "oppustethed", "luft", "løs", "diarré", "diarre", "kvalme", "hovedpine", "forstoppet", "forstoppelse", "opkast", "krampe", "kramper", "svimmel", "toilet", "afføring"]);
+const stripVol = (t) => t.replace(/[\s,]*\(?(?:\d+\s*x\s*)?\d+(?:[.,]\d+)?\s*(?:ml|cl|dl|l)\b\)?\s*$/i, "").trim();
+function autoFill() {
+  if (editing || !uiNew()) return false;
+  const t = el.what.value.trim();
+  const q = sugKey(t);
+  const before = meal;
+  if (!mealManual) {
+    let m = null;
+    if (q.length >= 2) {
+      const hit = [...entries].sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`)).find((e) => sugKey(stripVol(e.text)) === sugKey(stripVol(t)));
+      if (hit) m = hit.meal;
+      else if (MAVE_RX.test(t)) m = "mave";
+      else if (DRINK_RX.test(t) || VOL_RX.test(t)) m = "drikke";
+      else if (sugList[0] && !sugList[0].tag) m = sugList[0].e.meal; // best match from the diary or the drink presets
+    }
+    m = m || guessMeal();
+    if (m !== meal) { meal = m; renderMeals(); }
+  }
+  // Same drink as before: use the size from last time until the size is typed by hand.
+  const sizeEl = $("size");
+  if (meal === "drikke" && (sizeEl.value === "" || autoSize)) {
+    let ml = 0;
+    if (q.length >= 2 && !VOL_RX.test(t)) {
+      const k = sugKey(stripVol(t));
+      const hit = [...entries].sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`)).find((e) => e.meal === "drikke" && sugKey(stripVol(e.text)) === k && volumeOf(e.text) > 0);
+      if (hit) ml = volumeOf(hit.text);
+    }
+    sizeEl.value = ml || "";
+    autoSize = !!ml;
+    updateOpts();
+  }
+  return (before === "mave") !== (meal === "mave");
 }
 // Rows from Frida (at once) and, after a typing pause, USDA / Open Food Facts are added below the diary's own suggestions.
 const foodSug = (f, tag) => ({ e: { text: f.n, meal, kcal: null, date: "", time: "",
@@ -496,14 +545,16 @@ function drawSuggest() {
     return li;
   }));
   sugBox.hidden = false;
+  document.getElementById("composer")?.classList.add("has-sug");
 }
 // While typing a new entry the quick buttons are hidden, so a mistimed tap cannot hit them and the list gets the room.
 function setTyping(on) {
   if (editing) return;
   $("quick").hidden = on;
   $("tool-row").hidden = on;
+  if (uiNew()) { if (on) $("recent").hidden = true; else renderRecent(); }
 }
-function hideSuggest() { sugSeq++; if (!sugBox) return; sugBox.hidden = true; sugList = []; sugActive = -1; }
+function hideSuggest() { sugSeq++; document.getElementById("composer")?.classList.remove("has-sug"); if (!sugBox) return; sugBox.hidden = true; sugList = []; sugActive = -1; }
 function pickSuggest(i) {
   const s = sugList[i];
   if (!s) return;
@@ -512,6 +563,8 @@ function pickSuggest(i) {
   if (e.meal !== meal) { meal = e.meal; if (e.sev) sev = e.sev; renderMeals(); }
   el.kcal.value = e.kcal ?? "";
   el.note.value = e.note || "";
+  mealManual = true;
+  $("size").value = ""; autoSize = false;
   hideSuggest();
   fitWhat();
   updateKcalHint();
@@ -542,11 +595,27 @@ function openComposer() {
   // The meals are one sideways row: bring the chosen one into view.
   const on = el.meals.querySelector('[aria-pressed="true"]');
   if (on) el.meals.scrollLeft = Math.max(0, on.offsetLeft - el.meals.offsetLeft - 16);
-  if (editing) setTimeout(() => el.what.focus(), 50);
+  fitViewport();
+  if (editing || uiNew()) setTimeout(() => { el.what.focus(); fitViewport(); }, 60);
   else { composer.scrollTop = 0; document.activeElement?.blur(); }
 }
+// The sheet always fits the part of the screen that is visible (the keyboard takes the rest), so the text field
+// and Gem stay put and only the suggestions scroll.
+function fitViewport() {
+  const v = window.visualViewport;
+  composer.style.setProperty("--vvh", `${Math.round(v ? v.height : window.innerHeight)}px`);
+  composer.style.setProperty("--vvt", `${Math.round(v ? v.offsetTop : 0)}px`);
+  if (composer.open && uiNew()) composer.scrollTop = 0;
+}
+window.visualViewport?.addEventListener("resize", fitViewport);
+window.visualViewport?.addEventListener("scroll", fitViewport);
+window.addEventListener("orientationchange", fitViewport);
 function closeComposer() { if (composer.open) composer.close(); }
-$("fab").addEventListener("click", () => { resetForm(); openComposer(); });
+$("fab").addEventListener("click", () => {
+  resetForm();
+  if (uiNew()) { meal = guessMeal(); mealManual = false; renderMeals(); }
+  openComposer();
+});
 $("ui-new").checked = uiNew();
 $("ui-new").addEventListener("change", (e) => {
   try { localStorage.setItem("md.ui", e.target.checked ? "ny" : "klassisk"); } catch {}
@@ -587,9 +656,10 @@ function updateOpts() {
   const sz = parseMl($("size").value);
   $("opt-size-text").textContent = sz ? `${sz} ml` : "Størrelse";
   $("opt-note-text").textContent = el.note.value.trim() ? "Note ✓" : "Note";
+  if (uiNew() && !editing) el.save.textContent = `Gem · ${mealOf(meal).name}${t ? ` · ${t.replace(":", ".")}` : ""}`;
 }
 el.note.addEventListener("input", updateOpts);
-$("size").addEventListener("input", updateOpts);
+$("size").addEventListener("input", () => { autoSize = false; updateOpts(); });
 for (const b of $("size-box").querySelectorAll("[data-ml]")) b.addEventListener("click", () => { $("size").value = b.dataset.ml; updateOpts(); });
 
 // ---------- overview tiles ----------
@@ -1160,18 +1230,20 @@ function groupedRows(list) {
 }
 
 // One-tap "recent": the last different things you logged (not stomach entries).
+// What you usually have around this time of day comes first, then the most recent.
 function renderRecent() {
   const box = $("recent");
-  const seen = new Set();
-  const items = [];
+  const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes();
+  const near = (t) => { if (!t) return false; const [h, m] = t.split(":").map(Number); const d = Math.abs(h * 60 + m - nowMin); return Math.min(d, 1440 - d) <= 90; };
+  const groups = new Map();
   for (const e of [...entries].sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`))) {
     if (e.meal === "mave" || !e.text) continue;
     const k = norm(e.text);
-    if (seen.has(k)) continue;
-    seen.add(k);
-    items.push(e);
-    if (items.length >= 10) break;
+    const g = groups.get(k);
+    if (!g) groups.set(k, { e, n: near(e.time) ? 1 : 0, i: groups.size });
+    else if (near(e.time)) g.n++;
   }
+  const items = [...groups.values()].sort((a, b) => b.n - a.n || a.i - b.i).slice(0, 12).map((g) => g.e);
   box.hidden = !uiNew() || !!editing || !items.length;
   $("recent-chips").replaceChildren(...items.map((e) => {
     const b = document.createElement("button");

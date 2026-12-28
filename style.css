@@ -522,3 +522,27 @@ body.ui-new .verdict:not([hidden]) { display: block; margin: -2px 0 10px; paddin
 #recent-chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 6px; scrollbar-width: none; }
 #recent-chips::-webkit-scrollbar { display: none; }
 #recent-chips .rchip { flex: none; max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ================= Ny indtastning (kun body.ui-new) =================
+   Tekstfeltet og Gem står fast; kun forslagene scroller. Arket følger det synlige område, så tastaturet ikke skubber noget. */
+body.ui-new #composer[open] { display: flex; flex-direction: column; position: fixed; left: 0; right: 0; bottom: auto; margin: 0 auto;
+  top: calc(var(--vvt, 0px) + 8px); height: calc(var(--vvh, 100dvh) - 8px); max-height: none; overflow: hidden; padding: 2px 14px calc(10px + env(safe-area-inset-bottom)); }
+body.ui-new #composer.is-edit[open] { height: auto; max-height: calc(var(--vvh, 100dvh) - 8px); }
+body.ui-new #composer > .sheet-head { order: 0; flex: none; }
+body.ui-new #entry-form, body.ui-new .what-wrap { display: contents; }
+body.ui-new #what { order: 1; flex: none; max-height: 28vh; overflow-y: auto; margin: 0 0 8px; font-size: 1.1rem; }
+body.ui-new #verdict { order: 2; flex: none; }
+body.ui-new #verdict:not([hidden]) { margin: 0 0 8px; padding: 7px 12px; }
+body.ui-new #meals { order: 3; flex: none; margin: 0 -14px; padding: 2px 14px; }
+body.ui-new #sev-row { order: 3; flex: none; }
+body.ui-new .opt-row { order: 4; flex: none; margin: 8px 0 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+body.ui-new .opt-row .opt { flex: none; }
+body.ui-new .opt-box { order: 5; flex: none; }
+body.ui-new #suggest { order: 6; flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; overscroll-behavior: contain; margin: 8px 0 0; box-shadow: none; }
+body.ui-new #c-scroll { order: 7; flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 4px -14px 0; padding: 0 14px; }
+body.ui-new #composer.is-edit #c-scroll { flex: 0 1 auto; }
+body.ui-new #composer.has-sug #c-scroll { display: none; }
+body.ui-new #save { order: 9; flex: none; margin-top: 8px; }
+body.ui-new #write-head { display: none; }
+body.ui-new #c-scroll .tool-row { margin: 6px 0 4px; }
+body.ui-new #recent-chips { margin: 0 -14px; padding: 2px 14px 6px; }
