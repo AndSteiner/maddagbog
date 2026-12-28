@@ -27,7 +27,7 @@ const RULES = [
   // ---------- fruit: sorbitol ----------
   { w: ["blomme", "blommer", "sveske"], not: ["æggeblomme"], level: "høj", f: "Sorbitol", why: "Blommer og svesker har meget sorbitol." },
   { w: ["brombær"], level: "høj", f: "Sorbitol", why: "Brombær har meget sorbitol." },
-  { w: ["fersken", "ferskner", "nektarin"], level: "høj", f: "Sorbitol", why: "Ferskner og nektariner har meget sorbitol." },
+  { w: ["fersken", "ferskner", "nektarin"], not: ["ferskenaroma", "ferskenarom", "fersken-aroma"], level: "høj", f: "Sorbitol", why: "Ferskner og nektariner har meget sorbitol." },
   { w: ["abrikos"], not: ["abrikoskerne", "abrikoskern"], level: "høj", f: "Sorbitol", why: "Abrikoser har meget sorbitol." },
   { w: ["litchi", "lychee"], level: "høj", f: "Sorbitol", why: "Litchi har meget sorbitol." },
   { w: ["avocado"], level: "middel", f: "Sorbitol", why: "Avocado har sorbitol – en skive går ofte, en halv eller mere kan give problemer." },
