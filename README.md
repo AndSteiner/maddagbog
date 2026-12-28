@@ -87,3 +87,6 @@ Det nye udseende (grupperet dagbog, bundlinje, "Seneste", liveblik på tekst og 
 
 - **Hurtigt tilbage:** Indstillinger → Udseende → slå "Nyt udseende" fra. Det gælder pr. enhed.
 - **Helt tilbage:** branchen `klassisk-2.9.5` peger på den sidste version før ændringen (2.9.5). `git revert` af ændringen, eller sæt GitHub Pages til den branch.
+
+## Ny indtastning (3.1.0)
+Kun med nyt udseende (klassisk er uændret). Tekstfeltet øverst og Gem nederst står fast, og arket følger det synlige område, så tastaturet ikke skubber noget; kun forslagene scroller. Enter gemmer. Måltid vælges automatisk (tidligere registrering med samme navn, nøgleord, ellers klokken), drikkevarer får størrelsen fra sidste gang, og Gem-knappen viser måltid og tid. "Forslag – ét tryk" sorterer efter det, du plejer omkring nu.
