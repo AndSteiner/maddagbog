@@ -33,7 +33,7 @@ const RULES = [
   { w: ["avocado"], level: "middel", f: "Sorbitol", why: "Avocado har sorbitol – en skive går ofte, en halv eller mere kan give problemer." },
   { w: ["kokosvand"], level: "middel", f: "Sorbitol", why: "Kokosvand har sorbitol i større mængder." },
   // ---------- vegetables ----------
-  { w: ["asparges"], level: "lav", big: "høj", bigG: 100, bigN: 5, f: "Fri fruktose", why: "Asparges har overskud af fruktose, men først i en rigtig portion (ca. 100 g eller 5 stk. og op). Lidt i en salat eller på brød går ofte fint." },
+  { w: ["asparges"], level: "middel", f: "Fri fruktose", why: "Asparges har et lille overskud af fri fruktose (ca. 0,2 g pr. 100 g), også i små mængder." },
   { w: ["sukkerært"], level: "høj", f: "Fri fruktose", why: "Sukkerærter har overskud af fruktose." },
   { w: ["majs", "corn"], not: ["majssirup", "cornflakes", "majsstivelse", "corn syrup"], unless: ["øl", "birra", "beer", "bier", "lager", "pilsner", "ale"], level: "middel", f: "Sorbitol", why: "Majs har sorbitol i større portioner." },
   // ---------- sweeteners ----------
