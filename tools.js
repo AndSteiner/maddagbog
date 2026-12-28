@@ -1,9 +1,9 @@
 // Tools that work without asking anyone: scan a barcode, read a label photo,
 // check a food for fructose and calculate a recipe. Results go into the normal composer.
-import { assessFood, searchFoods, loadFoods, LEVEL_TEXT, fxGrams, fmtGrams } from "./foods.js?v=99";
-import { parseLabel } from "./label.js?v=99";
-import { fetchOnline, searchSaved, saveFound, unsaveFound, isSaved, rowAssess, srcNote } from "./online.js?v=99";
-import { parseRecipe, withCook } from "./recipeparse.js?v=99";
+import { assessFood, searchFoods, loadFoods, LEVEL_TEXT, fxGrams, fmtGrams } from "./foods.js?v=100";
+import { parseLabel } from "./label.js?v=100";
+import { fetchOnline, searchSaved, saveFound, unsaveFound, isSaved, rowAssess, srcNote } from "./online.js?v=100";
+import { parseRecipe, withCook } from "./recipeparse.js?v=100";
 
 let api = null;              // hooks from app.js
 const dlg = () => document.getElementById("tool");
