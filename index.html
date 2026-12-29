@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=101">
+  <link rel="stylesheet" href="style.css?v=102">
 </head>
 <body>
   <!-- Setup screen: shown until we have a working connection -->
@@ -205,6 +205,13 @@
             <option value="7">Bristol 7 · vandet</option>
           </select>
         </div>
+        <!-- TEMP-FEATURE: kropstemperatur (midlertidig) – fjernes ved at slette dette blok + TEMP-FEATURE i app.js/style.css -->
+        <p class="lbl">Temperatur <span class="muted-line">(midlertidig)</span></p>
+        <div class="temp-row">
+          <input id="sym-temp" type="text" inputmode="decimal" autocomplete="off" placeholder="fx 37,8" aria-label="Kropstemperatur i grader Celsius">
+          <span class="temp-unit">°C</span>
+          <div id="temp-chips" class="recent-chips"></div>
+        </div>
         <p class="lbl">Seneste døgn – hvad kan det være?</p>
         <ul id="lookback" class="lookback"></ul>
       </div>
@@ -370,7 +377,7 @@
 
   <div id="toast" class="toast" hidden><span id="toast-msg"></span><button id="toast-undo" class="link-btn" hidden>Fortryd</button></div>
 
-  <p class="app-version" id="app-version">Version 3.1.2</p>
-  <script type="module" src="app.js?v=101"></script>
+  <p class="app-version" id="app-version">Version 3.2.0</p>
+  <script type="module" src="app.js?v=102"></script>
 </body>
 </html>
