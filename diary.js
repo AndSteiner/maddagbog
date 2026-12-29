@@ -6,7 +6,7 @@ export const MEALS = [
   { key: "aften", name: "Aftensmad", color: "#d9402a" },
   { key: "snack", name: "Snack", color: "#b5773a" },
   { key: "drikke", name: "Drikke", color: "#2f80c9" },
-  { key: "mave", name: "Mave", color: "#7a5cc0" },
+  { key: "mave", name: "Helbred", color: "#7a5cc0" },
 ];
 // Severity for stomach-symptom entries.
 export const SEVERITIES = [
@@ -35,9 +35,9 @@ export function parseItem(item) {
   const date = /^\d{4}-\d{2}-\d{2}/.test(due) ? due.slice(0, 10) : null;
   const time = due.length > 10 ? due.slice(11, 16) : "";
   const lines = (item.description || "").split("\n");
-  // First line: "Frokost", "Frokost · 450 kcal" or, for symptoms, "Mave · kraftig"
+  // First line: "Frokost", "Frokost · 450 kcal" or, for symptoms, "Helbred · kraftig"
   const [first, ...tags] = lines[0].split("·").map((s) => s.trim().toLowerCase());
-  const m = MEALS.find((x) => x.name.toLowerCase() === first);
+  const m = MEALS.find((x) => x.name.toLowerCase() === first || (x.key === "mave" && first === "mave"));
   const known = m || first === "andet";
   const note = (known ? lines.slice(1) : lines).join("\n").trim();
   const entry = { uid: item.uid, text: item.summary || "", date, time, meal: m ? m.key : "andet", note, kcal: null };

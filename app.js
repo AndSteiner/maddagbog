@@ -2,12 +2,12 @@
 // Each meal (or stomach symptom) is one to-do item:
 //   summary     = what you ate/drank, or how the stomach feels
 //   due         = date and (optionally) time
-//   description = meal type on the first line ("Mave · kraftig" for symptoms), note after
+//   description = meal type on the first line ("Helbred · kraftig" for symptoms), note after
 // One extra item without a date holds the settings (own foods, quick drinks) as JSON.
 // Storage and sync are handled entirely by Home Assistant over its WebSocket API.
 
-import { PRESET_DRINKS } from "./presets.js?v=100";
-import { savedFoods, searchSaved, getUsdaKey, setUsdaKey } from "./online.js?v=100";
+import { PRESET_DRINKS } from "./presets.js?v=101";
+import { savedFoods, searchSaved, getUsdaKey, setUsdaKey } from "./online.js?v=101";
 import {
   getAuth,
   createConnection,
@@ -16,17 +16,17 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns, matchText } from "./fructose.js?v=100";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=100";
-import * as PB from "./pb.js?v=100";
-import { initTools } from "./tools.js?v=100";
-import { loadFoods, searchFoods } from "./foods.js?v=100";
-import { initWeek } from "./week.js?v=100";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, sweatOverride, setSweatOverride, tempOf, fetchTemps, learnedCount, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=100";
+import { assessDay, patterns, matchText } from "./fructose.js?v=101";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=101";
+import * as PB from "./pb.js?v=101";
+import { initTools } from "./tools.js?v=101";
+import { loadFoods, searchFoods } from "./foods.js?v=101";
+import { initWeek } from "./week.js?v=101";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, sweatOverride, setSweatOverride, tempOf, fetchTemps, learnedCount, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=101";
 import {
   MEALS, SEVERITIES, mealOf, sevName, isSymptom, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=100";
+} from "./diary.js?v=101";
 
 // ---------- look: new design on top of the classic one; one switch in Indstillinger ----------
 // Classic is kept intact: the new look is only CSS and extra rows behind body.ui-new.
@@ -318,7 +318,7 @@ function renderMeals() {
     b.addEventListener("click", () => { sev = s.key; renderMeals(); });
     return b;
   }));
-  document.querySelector('label[for="what"]').textContent = isSymptom ? "Hvordan har maven det?" : "Hvad spiste eller drak du?";
+  document.querySelector('label[for="what"]').textContent = isSymptom ? "Hvordan har du det?" : "Hvad spiste eller drak du?";
   el.what.placeholder = isSymptom ? "F.eks. god, oppustet, ondt" : "Hvad spiste eller drak du?";
   updateKcalHint();
   const on = el.meals.querySelector('[aria-pressed="true"]');
@@ -380,7 +380,7 @@ el.form.addEventListener("submit", (e) => {
   e.preventDefault();
   let text = el.what.value.trim();
   if (meal === "mave" && uiNew()) text = symExtraText(text);
-  if (!text) { el.what.focus(); return toast(meal === "mave" ? "Skriv hvordan maven har det" : "Skriv hvad du spiste"); }
+  if (!text) { el.what.focus(); return toast(meal === "mave" ? "Skriv hvordan du har det" : "Skriv hvad du spiste"); }
   // A typed drink size goes into the text as "(X ml)" and replaces a size already written there.
   const sizeMl = meal === "drikke" ? parseMl($("size").value) : null;
   if (sizeMl) {
@@ -786,7 +786,7 @@ function renderFructose(list) {
   const sym = $("fx-symptoms");
   sym.hidden = !symptoms.length;
   sym.textContent = symptoms.length
-    ? `Mave: ${symptoms.map((e) => `${e.time ? e.time + " " : ""}${sevName(e.sev).toLowerCase()} – ${e.text}`).join("; ")}`
+    ? `Helbred: ${symptoms.map((e) => `${e.time ? e.time + " " : ""}${sevName(e.sev).toLowerCase()} – ${e.text}`).join("; ")}`
     : "";
 
   renderPatterns();
@@ -808,7 +808,7 @@ function renderPatterns() {
   const sum = $("fx-pat-sum");
   const list = $("fx-pat-list");
   if (!p.symptomCount) {
-    sum.textContent = "Ingen mavesymptomer noteret de sidste 30 dage. Vælg \"Mave\" når maven driller – så kan appen se, hvilke fødevarer der går forud.";
+    sum.textContent = "Ingen mavesymptomer noteret de sidste 30 dage. Vælg \"Helbred\" når maven driller – så kan appen se, hvilke fødevarer der går forud.";
     list.replaceChildren();
     return;
   }
@@ -1194,7 +1194,7 @@ function groupedRows(list) {
     const name = document.createElement("span");
     name.className = "grp-name";
     name.style.setProperty("--c", m.color);
-    name.textContent = k === "mave" ? "Mave" : m.name;
+    name.textContent = m.name;
     head.append(name);
     if (k === "drikke") {
       const ml = g.reduce((s, e) => s + volumeOf(e.text), 0);

@@ -1,8 +1,8 @@
 // Week report: one week (Monday–Sunday) at a time, opens on the current week. Fructose first,
 // fluid, activity, fructose level per day and stomach entries.
-import { assessDay } from "./fructose.js?v=100";
-import { ymd, shiftDay, sevName, isSymptom } from "./diary.js?v=100";
-import { daySummary, activitiesFor, runOf, walkOf, fmtSleep, fluidOf } from "./garmin.js?v=100";
+import { assessDay } from "./fructose.js?v=101";
+import { ymd, shiftDay, sevName, isSymptom } from "./diary.js?v=101";
+import { daySummary, activitiesFor, runOf, walkOf, fmtSleep, fluidOf } from "./garmin.js?v=101";
 
 let ctx = null;   // hooks from app.js
 let weekStart = null;
@@ -163,7 +163,7 @@ function draw(perDay, g) {
   const symDays = new Set(sym.map((e) => e.day)).size;
   const goodDays = perDay.filter((d) => d.good).length;
   const stomach = h("section", { class: "wk-card" },
-    h("h3", {}, "Mave"),
+    h("h3", {}, "Helbred"),
     all.length
       ? h("ul", { class: "wk-list" }, all.map((e) => h("li", { "data-sev": e.sev },
           h("span", {}, `${DAYS[(new Date(`${e.day}T12:00:00`).getDay() + 6) % 7]} · ${e.text}`),
@@ -190,7 +190,7 @@ function draw(perDay, g) {
   const table = h("section", { class: "wk-card" },
     h("h3", {}, "Dag for dag"),
     h("table", { class: "wk-table" },
-      h("thead", {}, h("tr", {}, h("th", {}, ""), h("th", {}, "Fx"), h("th", {}, "Mave"), h("th", {}, "Væske"), h("th", {}, ""))),
+      h("thead", {}, h("tr", {}, h("th", {}, ""), h("th", {}, "Fx"), h("th", {}, "Helbred"), h("th", {}, "Væske"), h("th", {}, ""))),
       h("tbody", {}, rows),
     ),
     h("p", { class: "muted-line small" }, "Tryk på en dag for at åbne den."),
