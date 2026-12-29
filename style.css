@@ -546,3 +546,8 @@ body.ui-new #save { order: 9; flex: none; margin-top: 8px; }
 body.ui-new #write-head { display: none; }
 body.ui-new #c-scroll .tool-row { margin: 6px 0 4px; }
 body.ui-new #recent-chips { margin: 0 -14px; padding: 2px 14px 6px; }
+
+/* TEMP-FEATURE: kropstemperatur (midlertidig) */
+body.ui-new .temp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+body.ui-new .temp-row input { width: 5.5em; font: inherit; padding: 8px 10px; border: 1px solid var(--line, #ddd); border-radius: 10px; background: var(--card, #fff); color: inherit; }
+body.ui-new .temp-unit { color: var(--muted, #777); }

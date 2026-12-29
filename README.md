@@ -90,3 +90,6 @@ Det nye udseende (grupperet dagbog, bundlinje, "Seneste", liveblik på tekst og 
 
 ## Ny indtastning (3.1.0)
 Kun med nyt udseende (klassisk er uændret). Tekstfeltet øverst og Gem nederst står fast, og arket følger det synlige område, så tastaturet ikke skubber noget; kun forslagene scroller. Enter gemmer. Måltid vælges automatisk (tidligere registrering med samme navn, nøgleord, ellers klokken), drikkevarer får størrelsen fra sidste gang, og Gem-knappen viser måltid og tid. "Forslag – ét tryk" sorterer efter det, du plejer omkring nu.
+
+## Temperatur (midlertidig, 3.2.0)
+Under Helbred findes et felt til kropstemperatur (34–43 °C, komma eller punktum, plus hurtigvalg). Den gemmes i teksten som "Temperatur 38,4 °C". Alt er markeret `TEMP-FEATURE` i index.html, app.js og style.css og kan fjernes ved at slette de blokke.

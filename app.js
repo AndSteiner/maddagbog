@@ -6,8 +6,8 @@
 // One extra item without a date holds the settings (own foods, quick drinks) as JSON.
 // Storage and sync are handled entirely by Home Assistant over its WebSocket API.
 
-import { PRESET_DRINKS } from "./presets.js?v=101";
-import { savedFoods, searchSaved, getUsdaKey, setUsdaKey } from "./online.js?v=101";
+import { PRESET_DRINKS } from "./presets.js?v=102";
+import { savedFoods, searchSaved, getUsdaKey, setUsdaKey } from "./online.js?v=102";
 import {
   getAuth,
   createConnection,
@@ -16,17 +16,17 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns, matchText } from "./fructose.js?v=101";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=101";
-import * as PB from "./pb.js?v=101";
-import { initTools } from "./tools.js?v=101";
-import { loadFoods, searchFoods } from "./foods.js?v=101";
-import { initWeek } from "./week.js?v=101";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, sweatOverride, setSweatOverride, tempOf, fetchTemps, learnedCount, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=101";
+import { assessDay, patterns, matchText } from "./fructose.js?v=102";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=102";
+import * as PB from "./pb.js?v=102";
+import { initTools } from "./tools.js?v=102";
+import { loadFoods, searchFoods } from "./foods.js?v=102";
+import { initWeek } from "./week.js?v=102";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, sweatOverride, setSweatOverride, tempOf, fetchTemps, learnedCount, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=102";
 import {
   MEALS, SEVERITIES, mealOf, sevName, isSymptom, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=101";
+} from "./diary.js?v=102";
 
 // ---------- look: new design on top of the classic one; one switch in Indstillinger ----------
 // Classic is kept intact: the new look is only CSS and extra rows behind body.ui-new.
@@ -333,7 +333,7 @@ function resetForm() {
   editing = null;
   mealManual = false; autoSize = false;
   document.getElementById("composer")?.classList.remove("is-edit");
-  symSel = new Set(); symWc = null; $("sym-bristol").value = "";
+  symSel = new Set(); symWc = null; $("sym-bristol").value = ""; $("sym-temp").value = ""; // TEMP-FEATURE
   el.what.value = "";
   el.what.style.height = "";
   if (typeof hideSuggest === "function") hideSuggest();
@@ -1305,6 +1305,8 @@ function renderMaveExtra() {
   };
   $("sym-types").replaceChildren(...SYM_TYPES.map((t) => chip(t, symSel.has(t), () => { symSel.has(t) ? symSel.delete(t) : symSel.add(t); renderMaveExtra(); })));
   $("sym-wc").replaceChildren(...[0, 1, 2, 3].map((n) => chip(n === 3 ? "3+" : String(n), symWc === n, () => { symWc = symWc === n ? null : n; renderMaveExtra(); })));
+  // TEMP-FEATURE: hurtige temperaturvalg
+  $("temp-chips").replaceChildren(...["36,5", "37,0", "37,5", "38,0", "38,5", "39,0"].map((t) => chip(t, tempNum() === parseFloat(t.replace(",", ".")), () => { $("sym-temp").value = t; renderMaveExtra(); })));
   const ref = new Date(`${day}T${el.time.value || nowHM()}:00`).getTime();
   const rows = entries
     .filter((e) => e.meal !== "mave")
@@ -1324,11 +1326,19 @@ function renderMaveExtra() {
   }));
   if (!rows.length) { const li = document.createElement("li"); li.className = "muted-line"; li.textContent = "Intet registreret det seneste døgn."; $("lookback").append(li); }
 }
+// TEMP-FEATURE: kropstemperatur (midlertidig). Gyldigt 34–43 °C, komma eller punktum.
+function tempNum() {
+  const v = parseFloat(($("sym-temp").value || "").replace(",", "."));
+  return v >= 34 && v <= 43 ? Math.round(v * 10) / 10 : null;
+}
+$("sym-temp").addEventListener("input", renderMaveExtra);
 function symExtraText(text) {
   const types = [...symSel].map((t) => t.toLowerCase()).join(", ");
   const wc = symWc === null ? "" : `${symWc === 3 ? "3+" : symWc} toiletbesøg`;
   const br = $("sym-bristol").value ? `Bristol ${$("sym-bristol").value}` : "";
-  return [text || (types ? types.charAt(0).toUpperCase() + types.slice(1) : ""), text && types ? types : "", wc, br].filter(Boolean).join(" · ");
+  const t = tempNum();
+  const temp = t === null ? "" : `Temperatur ${t.toFixed(1).replace(".", ",")} °C`;
+  return [text || (types ? types.charAt(0).toUpperCase() + types.slice(1) : ""), text && types ? types : "", wc, br, temp].filter(Boolean).join(" · ");
 }
 
 function entryRow(e) {
