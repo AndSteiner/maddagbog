@@ -28,6 +28,7 @@ const RULES = [
   { w: ["blomme", "blommer", "sveske"], not: ["æggeblomme"], level: "høj", f: "Sorbitol", why: "Blommer og svesker har meget sorbitol." },
   { w: ["brombær"], level: "høj", f: "Sorbitol", why: "Brombær har meget sorbitol." },
   { w: ["fersken", "ferskner", "nektarin"], not: ["ferskenaroma", "ferskenarom", "fersken-aroma", "ferskensmag", "ferskensmak", "ferskensmagen"], level: "høj", f: "Sorbitol", why: "Ferskner og nektariner har meget sorbitol." },
+  { w: ["druer", "vindrue", "vindruer", "vindruerne"], level: "middel", f: "Fri fruktose", why: "Vindruer har et overskud af fri fruktose (ca. 0,9 g pr. 100 g)." },
   { w: ["abrikos"], not: ["abrikoskerne", "abrikoskern"], level: "høj", f: "Sorbitol", why: "Abrikoser har meget sorbitol." },
   { w: ["litchi", "lychee"], level: "høj", f: "Sorbitol", why: "Litchi har meget sorbitol." },
   { w: ["avocado"], level: "middel", f: "Sorbitol", why: "Avocado har sorbitol – en skive går ofte, en halv eller mere kan give problemer." },
@@ -73,7 +74,7 @@ const SAFE = [
   "ris", "risotto", "sushi", "nudler", "pasta", "kartofler", "kartoffel", "pommes", "brød", "rugbrød", "havregryn", "grød",
   "kylling", "oksekød", "svinekød", "kød", "fisk", "laks", "tun", "tuna", "sashimi", "edamame", "rejer", "torsk", "æg", "tofu",
   "ost", "mælk", "yoghurt", "skyr", "smør", "fløde",
-  "banan", "appelsin", "mandarin", "clementin", "kiwi", "jordbær", "blåbær", "hindbær", "ananas", "citron", "lime", "druer", "papaya",
+  "banan", "appelsin", "mandarin", "clementin", "kiwi", "jordbær", "blåbær", "hindbær", "ananas", "citron", "lime", "papaya",
   "gulerod", "gulerødder", "agurk", "tomat", "salat", "spinat", "kål", "squash", "aubergine", "broccoli", "bønnespirer",
   "kaffe", "te", "vand", "danskvand", "sprudelwasser", "sprudelvand", "øl", "whissin", "tanqueray", "tonic", "leffe", "warsteiner",
 ];
