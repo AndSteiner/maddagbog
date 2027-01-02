@@ -6,8 +6,8 @@
 // One extra item without a date holds the settings (own foods, quick drinks) as JSON.
 // Storage and sync are handled entirely by Home Assistant over its WebSocket API.
 
-import { PRESET_DRINKS } from "./presets.js?v=105";
-import { savedFoods, searchSaved, getUsdaKey, setUsdaKey } from "./online.js?v=105";
+import { PRESET_DRINKS } from "./presets.js?v=106";
+import { savedFoods, searchSaved, getUsdaKey, setUsdaKey } from "./online.js?v=106";
 import {
   getAuth,
   createConnection,
@@ -16,17 +16,17 @@ import {
   ERR_INVALID_AUTH,
   ERR_CANNOT_CONNECT,
 } from "https://cdn.jsdelivr.net/npm/home-assistant-js-websocket@9/+esm";
-import { assessDay, patterns, matchText } from "./fructose.js?v=105";
-import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=105";
-import * as PB from "./pb.js?v=105";
-import { initTools } from "./tools.js?v=105";
-import { loadFoods, searchFoods } from "./foods.js?v=105";
-import { initWeek } from "./week.js?v=105";
-import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, sweatOverride, setSweatOverride, tempOf, fetchTemps, learnedCount, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=105";
+import { assessDay, patterns, matchText } from "./fructose.js?v=106";
+import { builtinMatches, searchProducts, fmtKcal, estimateKcal } from "./calories.js?v=106";
+import * as PB from "./pb.js?v=106";
+import { initTools } from "./tools.js?v=106";
+import { loadFoods, searchFoods } from "./foods.js?v=106";
+import { initWeek } from "./week.js?v=106";
+import { detectGarmin, daySummary, addHydration, fmtSleep, activitiesFor, activityType, fluidNeedMl, sweatOverride, setSweatOverride, tempOf, fetchTemps, learnedCount, fluidOf, hydrationGoal, goalHistory, runDays, runOf, walkOf } from "./garmin.js?v=106";
 import {
   MEALS, SEVERITIES, mealOf, sevName, isSymptom, sortEntries,
   ymd, parseYmd, shiftDay, dayText,
-} from "./diary.js?v=105";
+} from "./diary.js?v=106";
 
 // ---------- look: new design on top of the classic one; one switch in Indstillinger ----------
 // Classic is kept intact: the new look is only CSS and extra rows behind body.ui-new.
@@ -465,7 +465,7 @@ function updateSuggest() {
 // and, for drinks, the size you had last time. Returns true when the meal switched between stomach and food,
 // because the suggestion list is built per kind.
 const wordRx = (list) => new RegExp(`(?<![\\p{L}])(?:${list.join("|")})(?![\\p{L}])`, "iu");
-const DRINK_RX = wordRx(["øl", "ol", "cola", "coca", "pepsi", "fanta", "sprite", "kaffe", "latte", "cappuccino", "espresso", "te", "vand", "danskvand", "juice", "saft", "vin", "cider", "sodavand", "smoothie", "kombucha", "mælk", "tonic", "shake", "ipa", "lager", "ale", "bock", "stout", "beer", "wine", "water", "coffee", "tea", "kakao", "cacao", "lemonade", "limonade", "energidrik"]);
+const DRINK_RX = wordRx(["øl", "ol", "cola", "coca", "pepsi", "fanta", "sprite", "kaffe", "latte", "cappuccino", "espresso", "te", "vand", "danskvand", "sprudelwasser", "sprudelvand", "juice", "saft", "vin", "cider", "sodavand", "smoothie", "kombucha", "mælk", "tonic", "shake", "ipa", "lager", "ale", "bock", "stout", "beer", "wine", "water", "coffee", "tea", "kakao", "cacao", "lemonade", "limonade", "energidrik"]);
 const VOL_RX = /\d\s*(?:ml|cl|dl|l)\b/i;
 const MAVE_RX = wordRx(["ondt", "smerte", "smerter", "mave", "maven", "oppustet", "oppustethed", "luft", "løs", "diarré", "diarre", "kvalme", "hovedpine", "forstoppet", "forstoppelse", "opkast", "krampe", "kramper", "svimmel", "toilet", "afføring"]);
 const stripVol = (t) => t.replace(/[\s,]*\(?(?:\d+\s*x\s*)?\d+(?:[.,]\d+)?\s*(?:ml|cl|dl|l)\b\)?\s*$/i, "").trim();
@@ -842,7 +842,7 @@ function renderPatterns() {
 // ---------- fluid summary ----------
 // Groups the day's drinks and adds up the volume written in them ("(330 ml)", "2x750ml").
 const FLUID_GROUPS = [
-  ["Vand", /\bvand\b|danskvand|sodavand uden/i],
+  ["Vand", /\bvand\b|danskvand|sprudelwasser|sprudelvand|sodavand uden/i],
   ["Kaffe og te", /kaffe|\bte\b|latte|cappuccino|espresso/i],
   ["Alkoholfri øl", /øl\b|blå ring|bla ring|leffe|warsteiner|tuborg|carlsberg|alkoholfri|alkofri|pilsner/i],
   ["Sodavand og juice", /sodavand|cola|juice|orangina|tonic|lemonade|saft/i],
