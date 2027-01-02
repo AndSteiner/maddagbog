@@ -40,6 +40,7 @@ const RULES = [
   { w: ["kokosvand"], level: "middel", f: "Sorbitol", why: "Kokosvand har sorbitol i større mængder." },
   // ---------- vegetables ----------
   { w: ["asparges"], level: "middel", f: "Fri fruktose", why: "Asparges har et lille overskud af fri fruktose (ca. 0,2 g pr. 100 g), også i små mængder." },
+  { w: ["peberfrugt", "peberfrugter", "snackpeber", "spidspaprika", "spidspeberfrugt"], not: ["peberfrugtsmag", "peberfrugtsmak", "peberfrugtaroma"], level: "middel", f: "Fri fruktose", why: "Peberfrugt har et overskud af fri fruktose: rød ca. 0,9 g pr. 100 g, grøn ca. 0,2 g (Frida). Gul og orange ligner rød." },
   { w: ["bladselleri", "stangselleri", "selleristængel", "selleristængler"], level: "høj", f: "Polyol (mannitol)", why: "Bladselleri indeholder mannitol, en polyol der virker som sorbitol." },
   { w: ["jordskok", "jordskokke", "jordskokkesaft", "topinambur"], level: "middel", f: "Fri fruktose", why: "Jordskokke (topinambur) giver fri fruktose uden tilsvarende glukose, også efter gæring." },
   { w: ["sukkerært"], level: "høj", f: "Fri fruktose", why: "Sukkerærter har overskud af fruktose." },
